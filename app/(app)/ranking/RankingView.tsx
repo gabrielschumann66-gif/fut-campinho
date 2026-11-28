@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import Avatar, { molduraDe } from '@/components/Avatar'
-import { primeiroNome, type Stats } from '@/lib/util'
+import { PONTOS, primeiroNome, type Stats } from '@/lib/util'
 
 export default function RankingView({
   meuId,
@@ -42,11 +42,7 @@ export default function RankingView({
         </button>
       </div>
 
-      {rows.length === 0 ? (
-        <div className="vazio">Ainda não há partidas registradas aqui.</div>
-      ) : (
-        <>
-          <div className="podio">
+      <div className="podio">
             {podio.map(({ r, i, h }) =>
               r ? (
                 <Link key={i} href={`/perfil?id=${r.jogador_id}`} className="p">
@@ -60,11 +56,24 @@ export default function RankingView({
                   </div>
                 </Link>
               ) : (
-                <div key={i} />
+                <div key={i} className="p" aria-label={`${i + 1}º lugar a definir`}>
+                  <span style={{ marginTop: i === 0 ? 22 : 0 }}>
+                    <span className="avatar" style={{ width: i === 0 ? 66 : 56, height: i === 0 ? 66 : 56, fontSize: NaN, color: 'var(--mut)', boxShadow: 'inset 0 0 0 1.5px var(--line)', background: 'var(--card)' }} aria-hidden="true">?</span>
+                  </span>
+                  <span className="bold mut" style={{ fontSize: 14, marginTop: 4 }}>A definir</span>
+                  <div className={`caixa metal-${i + 1}${i === 0 ? ' c1' : ''}`} style={{ height: h, opacity: 0.55 }}>
+                    <span className="n" style={i === 0 ? { fontSize: 48 } : undefined}>{i + 1}º</span>
+                    <span className="pt">— PTS</span>
+                  </div>
+                </div>
               ),
             )}
-          </div>
+      </div>
 
+      {rows.length === 0 ? (
+        <div className="vazio">{aba === 'T' ? 'A temporada começa na próxima rodada. O pódio sai depois do primeiro jogo registrado.' : 'Nenhuma rodada encerrada ainda.'}</div>
+      ) : (
+        <>
           <div className="card flat" style={{ padding: '6px 10px', borderRadius: 20 }}>
             <div className="tabela-row head">
               <span>#</span>
@@ -92,7 +101,9 @@ export default function RankingView({
           </div>
         </>
       )}
-      <span className="small mut center">Vitória 3 · Empate 1 · Gol 2 · Assistência 1</span>
+      <span className="small mut center">
+        Gol +{PONTOS.gol} · Assist. +{PONTOS.assist} · Vitória +{PONTOS.vitoria} · Empate +{PONTOS.empate} · Defesa +{PONTOS.defesa} · Sebo {PONTOS.sebo} · Mão {PONTOS.mao}
+      </span>
     </main>
   )
 }

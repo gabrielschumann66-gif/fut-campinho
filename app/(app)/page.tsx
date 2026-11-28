@@ -234,7 +234,6 @@ export default async function Inicio() {
           <h2 className="h2">Top 3 da temporada</h2>
           <Link href="/ranking" className="s13" style={{ fontWeight: 600 }}>Ver ranking</Link>
         </div>
-        {lista.length === 0 && <div className="vazio">O ranking aparece depois da primeira partida registrada.</div>}
         {lista.slice(0, 3).map((p, i) => (
           <Link key={p.jogador_id} href={`/perfil?id=${p.jogador_id}`} className="item">
             <span className={`medalha metal-${i + 1}`}>{i + 1}</span>
@@ -245,6 +244,14 @@ export default async function Inicio() {
               <span className="small mut" style={{ fontFamily: 'var(--font-body)', fontWeight: 500 }}> pts</span>
             </span>
           </Link>
+        ))}
+        {[0, 1, 2].slice(Math.min(3, lista.length)).map((i) => (
+          <div key={`vago-${i}`} className="item" aria-label={`${i + 1}º lugar a definir`}>
+            <span className={`medalha metal-${i + 1}`} style={{ opacity: 0.55 }}>{i + 1}</span>
+            <span className="avatar" style={{ width: 40, height: 40, fontSize: 17, color: 'var(--mut)', boxShadow: 'inset 0 0 0 1.5px var(--line)', background: 'var(--card)' }} aria-hidden="true">?</span>
+            <span className="flex-1 mut" style={{ fontWeight: 600, fontSize: 16 }}>A definir</span>
+            <span className="cond mut" style={{ fontSize: 20 }}>—</span>
+          </div>
         ))}
       </section>
 
