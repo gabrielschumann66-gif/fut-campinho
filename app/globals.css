@@ -462,3 +462,7 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
 .conf-todos { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 0; padding: 3px; animation: conf-abre 0.18s ease-out; }
 .conf-todos .conf-mais { width: 34px; height: 34px; font-size: 18px; }
 @keyframes conf-abre { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* Trava até ativar os avisos */
+.trava-avisos { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; display: flex; justify-content: center; }
+.trava-avisos .onb { width: 100%; max-width: 480px; }

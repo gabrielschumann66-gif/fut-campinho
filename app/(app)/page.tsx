@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import Avatar, { molduraDe } from '@/components/Avatar'
-import BannerAvisos from '@/components/BannerAvisos'
 import Confirmados from '@/components/Confirmados'
 import { Coroa, MiniCarta } from '@/components/Carta'
 import ConfirmarPresenca from '@/components/ConfirmarPresenca'
@@ -127,8 +126,6 @@ export default async function Inicio() {
           </div>
         )}
       </section>
-
-      <BannerAvisos />
 
       {jogo ? (
         <Link href={`/partida/${jogo.id}`} className="card placar">
