@@ -79,7 +79,7 @@ export default async function PartidaAoVivo({
       nomes={Object.fromEntries(nomes)}
       elenco={((elenco ?? []) as Perfil[]).map((p) => ({ id: p.id, nome: nomeExibicao(p) }))}
       gols={(gols ?? []).map((g) => ({ id: g.id, lado: g.lado, autorId: g.autor_id, assistId: g.assist_id, minuto: g.minuto }))}
-      defesas={(defesas ?? []).map((d) => ({ id: d.id, lado: d.lado, jogadorId: d.jogador_id, minuto: d.minuto }))}
+      defesas={(defesas ?? []).map((d) => ({ id: d.id, lado: d.lado, jogadorId: d.jogador_id, minuto: d.minuto, tipo: d.tipo }))}
       infracoes={(infracoes ?? []).map((x) => ({ id: x.id, lado: x.lado, jogadorId: x.jogador_id, tipo: x.tipo, minuto: x.minuto }))}
       vitorias={vitorias}
       podeEditar={admin}

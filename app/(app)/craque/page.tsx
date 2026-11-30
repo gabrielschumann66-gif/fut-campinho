@@ -52,7 +52,7 @@ export default async function Craque({ searchParams }: { searchParams: Promise<{
           { k: 'GOL', v: craque.gols },
           { k: 'AST', v: craque.assist },
           { k: 'VIT', v: craque.v },
-          { k: 'DEF', v: craque.defesas ?? 0 },
+          { k: 'DEF', v: (craque.defesas ?? 0) + (craque.defesas_gol ?? 0) },
           { k: 'PTS', v: craque.pts },
           { k: 'MÉD', v: dados.mediaFmt },
         ]}

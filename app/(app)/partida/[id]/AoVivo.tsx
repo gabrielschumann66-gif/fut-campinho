@@ -21,13 +21,14 @@ type Partida = {
 }
 type Jogador = { id: string; lado: Lado; nome: string }
 type Gol = { id: number; lado: Lado; autorId: string; assistId: string | null; minuto: number }
-type Defesa = { id: number; lado: Lado; jogadorId: string; minuto: number }
+type Defesa = { id: number; lado: Lado; jogadorId: string; minuto: number; tipo: 'acao' | 'goleiro' }
 type Infracao = { id: number; lado: Lado; jogadorId: string; tipo: 'sebo' | 'mao'; minuto: number }
-type Modo = 'gol' | 'defesa' | 'sebo' | 'mao'
+type Modo = 'gol' | 'defesa' | 'goleiro' | 'sebo' | 'mao'
 
 const MODOS: { id: Modo; rotulo: string; pts: number }[] = [
   { id: 'gol', rotulo: 'Gol', pts: PONTOS.gol },
   { id: 'defesa', rotulo: 'Defesa', pts: PONTOS.defesa },
+  { id: 'goleiro', rotulo: 'Goleiro', pts: PONTOS.goleiro },
   { id: 'sebo', rotulo: 'Sebo', pts: PONTOS.sebo },
   { id: 'mao', rotulo: 'Mão', pts: PONTOS.mao },
 ]
@@ -122,13 +123,13 @@ export default function AoVivo({
     await rodar(() => createClient().from('gols').insert({ partida_id: partida.id, lado: a.lado, autor_id: a.id, assist_id: assistId, minuto }))
   }
 
-  async function registrarDefesa(j: Jogador) {
+  async function registrarDefesa(j: Jogador, tipo: 'acao' | 'goleiro') {
     const minuto = lancar || !aoVivo ? 1 : Math.max(1, Math.ceil(decorrido / 60000))
-    await rodar(() => createClient().from('defesas').insert({ partida_id: partida.id, lado: j.lado, jogador_id: j.id, minuto }))
+    await rodar(() => createClient().from('defesas').insert({ partida_id: partida.id, lado: j.lado, jogador_id: j.id, minuto, tipo }))
   }
 
   async function apagarDefesa(d: Defesa) {
-    if (!confirm(`Apagar a ação de defesa de ${nome(d.jogadorId)}?`)) return
+    if (!confirm(`Apagar a ${d.tipo === 'goleiro' ? 'defesa de goleiro' : 'ação de defesa'} de ${nome(d.jogadorId)}?`)) return
     await rodar(() => createClient().from('defesas').delete().eq('id', d.id))
   }
 
@@ -144,7 +145,8 @@ export default function AoVivo({
 
   function tocar(j: Jogador) {
     if (modo === 'gol') setAutor(j)
-    else if (modo === 'defesa') registrarDefesa(j)
+    else if (modo === 'defesa') registrarDefesa(j, 'acao')
+    else if (modo === 'goleiro') registrarDefesa(j, 'goleiro')
     else registrarInfracao(j, modo)
   }
 
@@ -243,14 +245,15 @@ export default function AoVivo({
         {elencoTime.map((j) => {
           const g = gols.filter((x) => x.autorId === j.id).length
           const a = gols.filter((x) => x.assistId === j.id).length
-          const d = defesas.filter((x) => x.jogadorId === j.id).length
+          const d = defesas.filter((x) => x.jogadorId === j.id && x.tipo === 'acao').length
+          const dg = defesas.filter((x) => x.jogadorId === j.id && x.tipo === 'goleiro').length
           const s = infracoes.filter((x) => x.jogadorId === j.id && x.tipo === 'sebo').length
           const m = infracoes.filter((x) => x.jogadorId === j.id && x.tipo === 'mao').length
-          const resumo = [g && `${g}G`, a && `${a}A`, d && `${d}D`, s && `${s} sebo`, m && `${m} mão`].filter(Boolean).join(' · ')
+          const resumo = [g && `${g}G`, a && `${a}A`, d && `${d}D`, dg && `${dg} def. gol.`, s && `${s} sebo`, m && `${m} mão`].filter(Boolean).join(' · ')
           return (
             <button
               key={j.id}
-              className={`jog-btn${modo === 'defesa' ? ' defesa' : modo === 'sebo' || modo === 'mao' ? ' falta' : ''}`}
+              className={`jog-btn${modo === 'defesa' || modo === 'goleiro' ? ' defesa' : modo === 'sebo' || modo === 'mao' ? ' falta' : ''}`}
               disabled={ocupado}
               onClick={() => tocar(j)}
             >
@@ -350,7 +353,11 @@ export default function AoVivo({
               </>
             ) : modo === 'defesa' ? (
               <>
-                <b>1</b> Toque em quem desarmou, cortou ou defendeu. Cada toque vale uma ação.
+                <b>1</b> Toque em quem fez o desarme ou a interceptação que encerrou a jogada. Cada toque vale uma ação.
+              </>
+            ) : modo === 'goleiro' ? (
+              <>
+                <b>1</b> Toque no goleiro que fez a defesa. Cada toque vale uma defesa.
               </>
             ) : modo === 'sebo' ? (
               <>
@@ -404,13 +411,15 @@ export default function AoVivo({
 
       {defesas.length > 0 && (
         <section className="col gap-8">
-          <h2 className="h2" style={{ fontSize: 18 }}>AÇÕES DE DEFESA</h2>
+          <h2 className="h2" style={{ fontSize: 18 }}>DEFESAS</h2>
           {defesas.map((d) => (
             <div key={d.id} className="item">
               <span style={{ width: 10, height: 10, borderRadius: 5, background: corHex(cor(d.lado)), boxShadow: '0 0 0 1px #4A4A45', flexShrink: 0 }} />
               <div className="col flex-1" style={{ minWidth: 0 }}>
-                <span className="bold ellipsis" style={{ fontSize: 14 }}>Defesa de {nome(d.jogadorId)}</span>
-                <span className="small mut ellipsis">{cor(d.lado)} · +{PONTOS.defesa} pts</span>
+                <span className="bold ellipsis" style={{ fontSize: 14 }}>
+                  {d.tipo === 'goleiro' ? 'Defesa de goleiro' : 'Ação de defesa'} · {nome(d.jogadorId)}
+                </span>
+                <span className="small mut ellipsis">{cor(d.lado)} · +{d.tipo === 'goleiro' ? PONTOS.goleiro : PONTOS.defesa} pts</span>
               </div>
               {editavel && (
                 <button className="icon-btn" style={{ width: 36, height: 36 }} aria-label={`Apagar defesa de ${nome(d.jogadorId)}`} onClick={() => apagarDefesa(d)} disabled={ocupado}>

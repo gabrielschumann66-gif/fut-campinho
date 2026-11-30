@@ -5,7 +5,8 @@ export const LANCES_PONTOS: [number, string, string][] = [
   [PONTOS.assist, 'Assist.', 'o último passe'],
   [PONTOS.vitoria, 'Vitória', 'todo o time'],
   [PONTOS.empate, 'Empate', 'todo o time'],
-  [PONTOS.defesa, 'Defesa', 'desarme, corte ou defesa do goleiro'],
+  [PONTOS.defesa, 'Ação de defesa', 'desarme ou interceptação decisiva'],
+  [PONTOS.goleiro, 'Defesa de goleiro', 'defesa do goleiro'],
 ]
 
 export const DESCONTOS: [number, string, string][] = [

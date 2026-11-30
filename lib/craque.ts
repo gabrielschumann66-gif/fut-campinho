@@ -33,6 +33,7 @@ export async function carregarCraque(supabase: SupabaseClient, rodadaId?: number
       assist: number
       pts: number
       defesas?: number
+      defesas_gol?: number
       avatar: string | null
     },
     posicao: (perfil?.posicao as string) ?? 'ATA',

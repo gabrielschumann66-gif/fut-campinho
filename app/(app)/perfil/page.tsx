@@ -69,7 +69,7 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
       .order('id', { ascending: false })
       .limit(8),
     supabase.from('partida_jogadores').select('partida_id, lado').eq('jogador_id', alvoId).order('partida_id', { ascending: false }).limit(8),
-    supabase.from('defesas').select('id, partida_id, partidas(numero, rodadas(numero))').eq('jogador_id', alvoId).order('id', { ascending: false }).limit(8),
+    supabase.from('defesas').select('id, partida_id, tipo, partidas(numero, rodadas(numero))').eq('jogador_id', alvoId).order('id', { ascending: false }).limit(8),
     supabase.from('infracoes').select('id, partida_id, tipo, partidas(numero, rodadas(numero))').eq('jogador_id', alvoId).order('id', { ascending: false }).limit(8),
   ])
   const idsPartidas = (participacoes ?? []).map((p) => p.partida_id)
@@ -121,10 +121,10 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
       bg: r === 'V' ? '#FD6201' : '#2A2A27', fg: r === 'V' ? '#0B0B0A' : r === 'E' ? '#F5F5F0' : '#A3A39B',
     })
   }
-  for (const d of (defesas ?? []) as unknown as { id: number; partida_id: number; partidas: { numero: number; rodadas: { numero: number } | null } | null }[]) {
+  for (const d of (defesas ?? []) as unknown as { id: number; partida_id: number; tipo: 'acao' | 'goleiro'; partidas: { numero: number; rodadas: { numero: number } | null } | null }[]) {
     lances.push({
-      chave: `d${d.id}`, ordem: d.partida_id * 10 + 1, sigla: 'DEF', titulo: 'Ação de defesa',
-      sub: d.partidas ? `R${d.partidas.rodadas?.numero ?? '?'} · Jogo ${d.partidas.numero}` : '', pts: `+${PONTOS.defesa}`, bg: '#22A355', fg: '#0B0B0A',
+      chave: `d${d.id}`, ordem: d.partida_id * 10 + 1, sigla: d.tipo === 'goleiro' ? 'DG' : 'DEF', titulo: d.tipo === 'goleiro' ? 'Defesa de goleiro' : 'Ação de defesa',
+      sub: d.partidas ? `R${d.partidas.rodadas?.numero ?? '?'} · Jogo ${d.partidas.numero}` : '', pts: `+${d.tipo === 'goleiro' ? PONTOS.goleiro : PONTOS.defesa}`, bg: '#22A355', fg: '#0B0B0A',
     })
   }
   for (const x of (infracoes ?? []) as unknown as {
@@ -186,7 +186,7 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
             { k: 'GOL', v: st?.gols ?? 0 },
             { k: 'AST', v: st?.assist ?? 0 },
             { k: 'VIT', v: st?.v ?? 0 },
-            { k: 'DEF', v: st?.defesas ?? 0 },
+            { k: 'DEF', v: (st?.defesas ?? 0) + (st?.defesas_gol ?? 0) },
             { k: 'PTS', v: st?.pts ?? 0 },
             { k: 'JOG', v: jogos },
           ]}
