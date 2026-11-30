@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import Avatar, { molduraDe } from '@/components/Avatar'
+import Confirmados from '@/components/Confirmados'
 import { Coroa, MiniCarta } from '@/components/Carta'
 import ConfirmarPresenca from '@/components/ConfirmarPresenca'
 import { logoDe } from '@/lib/config'
@@ -101,25 +102,10 @@ export default async function Inicio() {
                 {hhmm(proxima.horario)} · {proxima.local}
               </span>
             </div>
-            <div className="between" style={{ marginTop: 4 }}>
-              <div className="row" style={{ gap: 0 }}>
-                {pres.slice(0, 5).map((p, n) => (
-                  <span key={p.jogador_id} style={{ marginLeft: n ? -9 : 0, borderRadius: '50%', boxShadow: '0 0 0 2.5px #fde819', display: 'inline-flex' }}>
-                    <Avatar id={p.profiles?.avatar} nome={p.profiles ? nomeExibicao(p.profiles) : '?'} size={30} />
-                  </span>
-                ))}
-                {confirmados > 5 && (
-                  <span className="avatar" style={{ width: 30, height: 30, marginLeft: -9, background: '#0b0b0a', color: 'var(--yel)', fontSize: 11, boxShadow: '0 0 0 2.5px #fde819' }}>
-                    +{confirmados - 5}
-                  </span>
-                )}
-                {confirmados === 0 && <span style={{ fontSize: 14, fontWeight: 700, opacity: 0.7 }}>Ninguém confirmou ainda</span>}
-              </div>
-              <span>
-                <span className="cond" style={{ fontSize: 30, fontWeight: 900 }}>{confirmados}</span>
-                <span className="cond" style={{ fontSize: 20, opacity: 0.5 }}>/{config.vagas}</span>
-              </span>
-            </div>
+            <Confirmados
+              lista={pres.map((p) => ({ id: p.jogador_id, nome: p.profiles ? nomeExibicao(p.profiles) : '?', avatar: p.profiles?.avatar ?? null }))}
+              vagas={config.vagas}
+            />
             <div className="barra" style={{ height: 8, background: 'rgba(0,0,0,.14)' }}>
               <div style={{ width: `${Math.min(100, (confirmados / config.vagas) * 100)}%`, background: '#0b0b0a' }} />
             </div>
