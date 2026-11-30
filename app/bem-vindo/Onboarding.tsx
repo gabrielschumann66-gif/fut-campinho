@@ -437,7 +437,7 @@ export default function Onboarding({ rever, perfil, grupo, eu, craque, totalJoga
               {ilus(
                 <div className="col gap-8">
                   {[
-                    ['⚽ ROLA A BOLA, RAPAZIADA!', 'Rodada começando agora. Alonga essa posterior que hoje tem!'],
+                    ['⚽ ROLA A BOLA, RAPAZIADA!', 'A rodada começou. Pega o colete e vem que hoje tem!'],
                     ['🏁 FIM DE PAPO!', 'Rodada encerrada. Deu craque ou deu bagre? Corre ver!'],
                   ].map(([t, c]) => (
                     <div key={t} className="item" style={{ alignItems: 'flex-start' }}>

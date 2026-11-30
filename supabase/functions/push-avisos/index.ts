@@ -9,27 +9,26 @@ type Aviso = { titulo: string; corpo: string; url: string }
 const sortear = <T,>(lista: T[]) => lista[Math.floor(Math.random() * lista.length)]
 
 function montar(tipo: string, n: number | null, local: string, grupo: string): Aviso {
-  const R = n ? `Rodada ${n}` : 'A rodada'
-  const r = R.toLowerCase()
+  const R = n ? `Rodada ${n}` : 'rodada'
   if (tipo === 'inicio') {
     const a = sortear([
-      { titulo: '⚽ ROLA A BOLA, RAPAZIADA!', corpo: `${R} começando agora no ${local}. Alonga essa posterior que hoje tem!` },
-      { titulo: '🚨 É HOJE, É AGORA!', corpo: `${R} no ar. Quem chegar atrasado começa no gol, regra da casa.` },
-      { titulo: '📣 APITA O JUIZ!', corpo: `Chuteira amarrada, garrafinha cheia: a ${r} começou. Bora fazer história (ou passar vergonha).` },
-      { titulo: '🔥 TÁ ON!', corpo: `O ${grupo} começou. Abre o app e acompanha o placar ao vivo, lance a lance.` },
+      { titulo: '⚽ ROLA A BOLA, RAPAZIADA!', corpo: `A ${R} começou na ${local}. Pega o colete e vem que hoje tem!` },
+      { titulo: '🚨 É HOJE, É AGORA!', corpo: `${n ? R : 'Rodada'} no ar. Bora pra quadra que a resenha já começou!` },
+      { titulo: '👟 AMARRA A CHUTEIRA!', corpo: `Começou a ${R}. Hoje tem gol, tem resenha e tem carta de craque em jogo.` },
+      { titulo: '🔥 TÁ ON!', corpo: 'Bola no chão e coletes separados. Abre o app e acompanha o placar lance a lance.' },
     ])
     return { ...a, url: '/partida' }
   }
   if (tipo === 'fim') {
     const a = sortear([
-      { titulo: '🏁 FIM DE PAPO!', corpo: `${R} encerrada. Deu craque ou deu bagre? Corre ver quem levou a carta!` },
-      { titulo: '👑 TEMOS UM CRAQUE!', corpo: `${R} acabou e o Man of the Match já foi definido. Vem conferir no app.` },
-      { titulo: '📊 ACABOOOU!', corpo: `Ranking atualizado, resenha liberada. Bora ver quem foi o craque da ${r}.` },
-      { titulo: '🎙️ E O CRAQUE DA RODADA É…', corpo: `Suspense! Abre o app e descobre quem brilhou na ${r}.` },
+      { titulo: '🏁 FIM DE PAPO!', corpo: `${n ? R : 'Rodada'} encerrada. Deu craque ou deu bagre? Corre ver quem levou a carta!` },
+      { titulo: '👑 TEMOS UM CRAQUE!', corpo: `Acabou a ${R} e o craque da rodada já foi definido. Vem conferir no app.` },
+      { titulo: '📊 ACABOOOU!', corpo: 'Ranking atualizado e resenha liberada. Bora ver quem foi o craque da rodada.' },
+      { titulo: '🎙️ E O CRAQUE DA RODADA É…', corpo: `Suspense! Abre o app e descobre quem amassou na ${R}.` },
     ])
     return { ...a, url: '/craque' }
   }
-  return { titulo: '🧪 TESTE NO VAR', corpo: `Se você leu isso, os avisos do ${grupo} estão funcionando. Pode voltar pra resenha.`, url: '/' }
+  return { titulo: '📡 TESTANDO, TESTANDO!', corpo: `Se você leu isso, os avisos do ${grupo} estão funcionando. Pode voltar pra resenha.`, url: '/' }
 }
 
 Deno.serve(async (req) => {
