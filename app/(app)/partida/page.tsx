@@ -46,6 +46,10 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
   const confirmadosIds = (presencas ?? []).map((p) => p.jogador_id as string)
   const jogadores = (todosJog ?? []) as Perfil[]
   const outras = rodadas.filter((r) => r.id !== rodada?.id).slice(0, 8)
+  // Só a última rodada finalizada pode ser reaberta, e só se nenhuma outra estiver em andamento
+  const ultimaEncerrada = rodadas.find((r) => r.status === 'encerrada')
+  const podeReabrir =
+    rodada?.status === 'encerrada' && rodada.id === ultimaEncerrada?.id && !rodadas.some((r) => r.status === 'em_andamento')
 
   // Vitórias por time na rodada
   const vitorias: Record<string, number> = {}
@@ -82,7 +86,7 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
         </section>
       )}
       {admin && aberta && aberta.id === rodada?.id && aberta.status === 'agendada' && (
-        <IniciarRodada agendadaId={aberta.id} proximoNumero={proximoNumero} temporada={temporada} horario={config.horario_padrao} local={config.local_padrao} />
+        <IniciarRodada agendadaId={aberta.id} numeroAgendada={aberta.numero} quando={`${diaSemana(aberta.data)} ${ddmm(aberta.data)} às ${hhmm(aberta.horario)}`} proximoNumero={proximoNumero} temporada={temporada} horario={config.horario_padrao} local={config.local_padrao} />
       )}
       {admin && rodada?.status === 'em_andamento' && !aoVivo && (
         <Link href="/partida/nova" className="btn org full" style={{ height: 56, fontSize: 16 }}>
@@ -142,8 +146,14 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
         !admin && <div className="vazio">Nenhuma rodada ainda.</div>
       )}
 
-      {admin && rodada?.status === 'em_andamento' && (
-        <RodadaControles rodadaId={rodada.id} status={rodada.status} temAoVivo={!!aoVivo} />
+      {admin && rodada && (rodada.status === 'em_andamento' || podeReabrir) && (
+        <RodadaControles
+          rodadaId={rodada.id}
+          numero={rodada.numero}
+          status={rodada.status === 'em_andamento' ? 'em_andamento' : 'encerrada'}
+          temAoVivo={!!aoVivo}
+          jogos={lista.length}
+        />
       )}
 
       {rodada && rodada.status !== 'encerrada' && (

@@ -13,6 +13,8 @@ export default function IniciarRodada({
   horario,
   local,
   rotulo,
+  numeroAgendada,
+  quando,
 }: {
   agendadaId: number | null
   proximoNumero: number
@@ -20,12 +22,20 @@ export default function IniciarRodada({
   horario: string
   local: string
   rotulo?: string
+  numeroAgendada?: number
+  quando?: string
 }) {
   const router = useRouter()
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
   async function iniciar() {
+    const msg = agendadaId
+      ? `Começar a Rodada ${numeroAgendada ?? ''} agora?${quando ? `
+
+Ela já começa sozinha ${quando}.` : ''}`
+      : 'Começar uma rodada hoje?'
+    if (!confirm(msg)) return
     setOcupado(true)
     setErro(null)
     const supabase = createClient()
