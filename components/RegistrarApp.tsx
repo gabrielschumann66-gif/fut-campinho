@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { sincronizarAvisos } from '@/lib/push'
 
 type PromptInstalar = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
 
@@ -16,7 +17,11 @@ declare global {
  */
 export default function RegistrarApp() {
   useEffect(() => {
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
+    if ('serviceWorker' in navigator)
+      navigator.serviceWorker
+        .register('/sw.js')
+        .then(() => sincronizarAvisos())
+        .catch(() => {})
     const guardar = (e: Event) => {
       e.preventDefault()
       window.__instalar = e as PromptInstalar

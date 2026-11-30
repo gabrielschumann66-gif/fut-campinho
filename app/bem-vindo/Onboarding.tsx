@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
+import AtivarAvisos from '@/components/AtivarAvisos'
 import Carta, { MiniCarta } from '@/components/Carta'
 import EscolherAvatar from '@/components/EscolherAvatar'
 import TabelaPontos from '@/components/TabelaPontos'
@@ -41,14 +42,15 @@ type Passo =
   | 'cap-elenco'
   | 'avatar'
   | 'posicao'
+  | 'avisos'
   | 'pronto'
 
 /** Um roteiro por cargo: presidente (depois de configurar o grupo), capitão, financeiro e jogador. */
 const ROTEIRO: Record<Papel, Passo[]> = {
-  presidente: ['oi', 'cargo', 'cap-lances', 'ranking', 'craque', 'avatar', 'posicao', 'pronto'],
-  capitao: ['oi', 'cap-times', 'cap-lances', 'cap-rodada', 'cap-elenco', 'ranking', 'craque', 'avatar', 'posicao', 'pronto'],
-  financeiro: ['oi', 'presenca', 'aovivo', 'ranking', 'craque', 'caixa', 'cargo', 'avatar', 'posicao', 'pronto'],
-  jogador: ['oi', 'presenca', 'aovivo', 'ranking', 'craque', 'caixa', 'avatar', 'posicao', 'pronto'],
+  presidente: ['oi', 'cargo', 'cap-lances', 'ranking', 'craque', 'avatar', 'posicao', 'avisos', 'pronto'],
+  capitao: ['oi', 'cap-times', 'cap-lances', 'cap-rodada', 'cap-elenco', 'ranking', 'craque', 'avatar', 'posicao', 'avisos', 'pronto'],
+  financeiro: ['oi', 'presenca', 'aovivo', 'ranking', 'craque', 'caixa', 'cargo', 'avatar', 'posicao', 'avisos', 'pronto'],
+  jogador: ['oi', 'presenca', 'aovivo', 'ranking', 'craque', 'caixa', 'avatar', 'posicao', 'avisos', 'pronto'],
 }
 
 const ROTULO_ONB: Record<Papel, string> = {
@@ -427,6 +429,30 @@ export default function Onboarding({ rever, perfil, grupo, eu, craque, totalJoga
                 Apelido (opcional)
                 <input className="input" value={apelido} onChange={(e) => setApelido(e.target.value)} placeholder={perfil.nome} maxLength={24} />
               </label>
+            </>
+          )}
+
+          {passo === 'avisos' && (
+            <>
+              {ilus(
+                <div className="col gap-8">
+                  {[
+                    ['⚽ ROLA A BOLA, RAPAZIADA!', 'Rodada começando agora. Alonga essa posterior que hoje tem!'],
+                    ['🏁 FIM DE PAPO!', 'Rodada encerrada. Deu craque ou deu bagre? Corre ver!'],
+                  ].map(([t, c]) => (
+                    <div key={t} className="item" style={{ alignItems: 'flex-start' }}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src="/icons/icon-192.png" alt="" width={36} height={36} style={{ borderRadius: 9 }} />
+                      <span className="col" style={{ gap: 2, minWidth: 0 }}>
+                        <span className="bold" style={{ fontSize: 14 }}>{t}</span>
+                        <span className="small mut">{c}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>,
+              )}
+              {texto('Avisos no celular', 'NÃO PERCA O APITO', 'Avisamos quando a rodada começar e quando sair o craque. Nada de spam, prometido.')}
+              <AtivarAvisos compacto />
             </>
           )}
 

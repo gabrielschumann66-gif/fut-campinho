@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import AtivarAvisos from '@/components/AtivarAvisos'
 import Carta from '@/components/Carta'
 import { IconEstrela, IconLivro, IconSeta, IconVoltar } from '@/components/icons'
 import { getConfig, getContexto, temporadaAtual } from '@/lib/dados'
@@ -309,6 +310,13 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
           </div>
         ))}
       </section>
+
+      {souEu && (
+        <section className="card col gap-10">
+          <h2 className="h2" style={{ fontSize: 18 }}>AVISOS NO CELULAR</h2>
+          <AtivarAvisos teste={eu.papel === 'capitao' || eu.papel === 'presidente'} />
+        </section>
+      )}
 
       {souEu && (
         <div className="col gap-8">
