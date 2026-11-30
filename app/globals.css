@@ -380,3 +380,78 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
 
 /* Instalar o app */
 .onb-num { flex-shrink: 0; width: 28px; height: 28px; border-radius: 14px; background: var(--yel); color: var(--bg); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
+
+/* Quadra do jogo ao vivo */
+.quadra {
+  position: relative; width: 100%; aspect-ratio: 300 / 390; border-radius: 22px; overflow: hidden;
+  background: radial-gradient(90% 60% at 50% 100%, #1a1d13 0%, #0e0f0b 70%), #0b0c09;
+  box-shadow: inset 0 0 0 1px #24261d;
+}
+.quadra-linhas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.quadra-linhas rect, .quadra-linhas line, .quadra-linhas circle, .quadra-linhas path { fill: none; stroke: rgba(253, 232, 25, 0.45); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.quadra-linhas .ponto { fill: rgba(253, 232, 25, 0.6); }
+.quadra-linhas .gol { fill: rgba(253, 232, 25, 0.25); stroke: rgba(253, 232, 25, 0.6); }
+.quadra-linhas .piso { fill: url(#quadra-piso); stroke: none; }
+.quadra-time { position: absolute; left: 10px; display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; letter-spacing: 1px; color: #d8d8cf; background: rgba(11,11,10,0.7); padding: 4px 8px; border-radius: 999px; z-index: 1; }
+.quadra-jog {
+  position: absolute; transform: translate(-50%, -50%); width: 74px; background: none; border: none; padding: 4px 0; color: var(--txt);
+  display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 14px; -webkit-tap-highlight-color: transparent;
+}
+.quadra-jog:active { background: rgba(253, 232, 25, 0.08); }
+.quadra-foto { position: relative; display: inline-flex; }
+.quadra-pts { position: absolute; right: -11px; bottom: -3px; min-width: 22px; height: 17px; padding: 0 4px; border-radius: 5px; background: var(--yel); color: var(--bg); font-family: var(--cond); font-weight: 800; font-size: 12.5px; line-height: 17px; text-align: center; }
+.quadra-pts.neg { background: #d93636; color: #fff; }
+.quadra-gk { position: absolute; left: -8px; top: -3px; height: 15px; padding: 0 4px; border-radius: 4px; background: #F5F5F0; color: #0B0B0A; font-size: 9px; font-weight: 800; line-height: 15px; }
+.quadra-nome { font-size: 11.5px; font-weight: 700; max-width: 74px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; }
+.quadra-res { font-size: 10.5px; color: var(--mut); line-height: 1; }
+.quadra-vazio { position: absolute; left: 50%; transform: translate(-50%, -50%); z-index: 2; background: rgba(11,11,10,0.6); border: 1px dashed #4a4a45; color: var(--mut); border-radius: 14px; padding: 10px 14px; font-weight: 600; }
+.toast-lance { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #F5F5F0; color: #0B0B0A; font-weight: 700; font-size: 14px; padding: 10px 16px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); z-index: 40; white-space: nowrap; }
+
+/* Ficha do jogador no jogo ao vivo */
+.sheet.ficha { display: flex; flex-direction: column; gap: 18px; padding: 18px 18px calc(22px + env(safe-area-inset-bottom)); }
+.ficha-topo { display: flex; align-items: center; gap: 12px; }
+.ficha-nome { font-family: var(--cond); font-weight: 800; font-size: 26px; line-height: 1; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ficha-sub { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mut); font-weight: 600; }
+.ficha-numeros.card { display: grid; grid-template-columns: 1.2fr repeat(4, 1fr); padding: 12px 4px; border-radius: 20px; }
+.ficha-numeros > div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ficha-numeros > div + div { border-left: 1px solid var(--line); }
+.ficha-numeros b { font-family: var(--cond); font-weight: 800; font-size: 22px; line-height: 1; }
+.ficha-numeros span { font-size: 11px; color: var(--mut); }
+.ficha-numeros .destaque b { color: var(--yel); font-size: 26px; }
+.ficha-numeros .destaque b.neg { color: #ff8f8f; }
+.ficha-lances { display: flex; flex-direction: column; gap: 8px; }
+.ficha-lances .tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ficha-lances .dois { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.jog-btn.lance { min-height: 60px; gap: 3px; }
+.jog-btn.lance .lance-pts { font-family: var(--cond); font-weight: 800; font-size: 16px; line-height: 1; color: var(--yel); }
+.jog-btn.lance.neg .lance-pts { color: #ff8f8f; }
+.jog-btn.lance:active { transform: scale(0.98); }
+
+/* Quadra 3D: piso inclinado de verdade, sem caixa, gramado que some nas bordas */
+.q3 { position: relative; margin: -8px -16px 0; overflow: hidden; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 6%, #000 88%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 6%, #000 88%, transparent 100%); }
+.q3-cena { perspective: 1000px; perspective-origin: 50% 40%; height: min(130vw, 490px); display: flex; align-items: center; justify-content: center; padding: 34px 0 8px; box-sizing: border-box; }
+.q3-plano { position: relative; width: 92%; aspect-ratio: 300 / 440; transform-style: preserve-3d; transform-origin: 50% 50%; }
+.q3-chao {
+  position: absolute; inset: -30% -55% -18%; pointer-events: none;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0 7.5%, transparent 7.5% 15%),
+    radial-gradient(60% 55% at 50% 52%, #1f2714 0%, #141a0d 55%, #0b0c09 100%);
+  -webkit-mask-image: radial-gradient(closest-side at 50% 50%, #000 62%, transparent 100%);
+  mask-image: radial-gradient(closest-side at 50% 50%, #000 62%, transparent 100%);
+}
+.q3-linhas { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; filter: drop-shadow(0 0 3px rgba(253, 232, 25, 0.25)); }
+.q3-linhas rect, .q3-linhas line, .q3-linhas circle, .q3-linhas path { fill: none; stroke: rgba(253, 232, 25, 0.55); stroke-width: 1.8; vector-effect: non-scaling-stroke; }
+.q3-linhas .ponto { fill: rgba(253, 232, 25, 0.7); }
+.q3-linhas .gol { fill: rgba(253, 232, 25, 0.3); stroke: rgba(253, 232, 25, 0.7); }
+.q3-sombra { position: absolute; width: 44px; height: 14px; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), transparent); pointer-events: none; }
+.q3-jog {
+  position: absolute; transform-origin: 50% 100%; width: 80px; background: none; border: none; padding: 0 0 6px; color: var(--txt);
+  display: flex; flex-direction: column; align-items: center; gap: 3px; -webkit-tap-highlight-color: transparent;
+}
+.q3-jog:active .q3-foto { transform: scale(0.94); }
+.q3-foto { position: relative; display: inline-flex; border-radius: 50%; box-shadow: 0 10px 18px -6px rgba(0, 0, 0, 0.85); transition: transform 0.12s; }
+.q3-nome { font-size: 12px; font-weight: 800; max-width: 80px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.8); }
+.q3-vazio { position: absolute; left: 50%; background: rgba(11, 11, 10, 0.7); border: 1px dashed #4a4a45; color: var(--mut); border-radius: 14px; padding: 10px 14px; font-weight: 600; transform-origin: 50% 50%; }
+.q3-time { position: absolute; left: 16px; z-index: 5; display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; letter-spacing: 1px; color: #d8d8cf; }
+.q3-time.cima { top: 18px; }
+.q3-time.baixo { bottom: 44px; }

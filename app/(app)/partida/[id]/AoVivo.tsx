@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import Avatar from '@/components/Avatar'
+import Quadra, { type NumerosJogo } from '@/components/Quadra'
 import { IconLixo, IconMais, IconTroca, IconVoltar } from '@/components/icons'
 import { createClient } from '@/lib/supabase/client'
 import { PONTOS, corHex, erroMsg } from '@/lib/util'
@@ -19,18 +21,19 @@ type Partida = {
   iniciadaEm: string
   encerradaEm: string | null
 }
-type Jogador = { id: string; lado: Lado; nome: string }
+type Jogador = { id: string; lado: Lado; nome: string; avatar?: string | null; posicao?: string | null }
 type Gol = { id: number; lado: Lado; autorId: string; assistId: string | null; minuto: number }
 type Defesa = { id: number; lado: Lado; jogadorId: string; minuto: number; tipo: 'acao' | 'goleiro' }
 type Infracao = { id: number; lado: Lado; jogadorId: string; tipo: 'sebo' | 'mao'; minuto: number }
-type Modo = 'gol' | 'defesa' | 'goleiro' | 'sebo' | 'mao'
+type Acao = 'gol' | 'assist' | 'defesa' | 'goleiro' | 'sebo' | 'mao'
 
-const MODOS: { id: Modo; rotulo: string; pts: number }[] = [
+const ACOES: { id: Acao; rotulo: string; pts: number }[] = [
   { id: 'gol', rotulo: 'Gol', pts: PONTOS.gol },
+  { id: 'assist', rotulo: 'Assist.', pts: PONTOS.assist },
   { id: 'defesa', rotulo: 'Defesa', pts: PONTOS.defesa },
   { id: 'goleiro', rotulo: 'Goleiro', pts: PONTOS.goleiro },
   { id: 'sebo', rotulo: 'Sebo', pts: PONTOS.sebo },
-  { id: 'mao', rotulo: 'Mão', pts: PONTOS.mao },
+  { id: 'mao', rotulo: 'Mão proposital', pts: PONTOS.mao },
 ]
 const INFRACAO_NOME = { sebo: 'Ação de sebo', mao: 'Mão proposital' } as const
 const sinal = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
@@ -68,7 +71,9 @@ export default function AoVivo({
   const aoVivo = partida.status === 'ao_vivo'
   const [corrigindo, setCorrigindo] = useState(false)
   const [autor, setAutor] = useState<Jogador | null>(null)
-  const [modo, setModo] = useState<Modo>('gol')
+  const [sel, setSel] = useState<Jogador | null>(null)
+  const [assistDe, setAssistDe] = useState<Jogador | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
   const [adicionarEm, setAdicionarEm] = useState<Lado | null>(null)
   const [agora, setAgora] = useState(() => Date.now())
   const [ocupado, setOcupado] = useState(false)
@@ -102,6 +107,25 @@ export default function AoVivo({
   const fim = partida.encerradaEm ? new Date(partida.encerradaEm).getTime() : agora
   const decorrido = fim - new Date(partida.iniciadaEm).getTime()
 
+  // Toast curto confirmando o lance
+  useEffect(() => {
+    if (!aviso) return
+    const t = setTimeout(() => setAviso(null), 2200)
+    return () => clearTimeout(t)
+  }, [aviso])
+
+  // Números de cada jogador neste jogo (sem vitória/empate, que só contam no fim)
+  const numeros: Record<string, NumerosJogo> = {}
+  const n = (id: string) => (numeros[id] ??= { g: 0, a: 0, d: 0, dg: 0, s: 0, m: 0, pts: 0 })
+  for (const g of gols) {
+    n(g.autorId).g++
+    if (g.assistId) n(g.assistId).a++
+  }
+  for (const d of defesas) d.tipo === 'goleiro' ? n(d.jogadorId).dg++ : n(d.jogadorId).d++
+  for (const x of infracoes) x.tipo === 'sebo' ? n(x.jogadorId).s++ : n(x.jogadorId).m++
+  for (const v of Object.values(numeros))
+    v.pts = v.g * PONTOS.gol + v.a * PONTOS.assist + v.d * PONTOS.defesa + v.dg * PONTOS.goleiro + v.s * PONTOS.sebo + v.m * PONTOS.mao
+
   async function rodar(fn: () => PromiseLike<{ error: unknown }>) {
     setOcupado(true)
     setErro(null)
@@ -120,12 +144,37 @@ export default function AoVivo({
     const minuto = lancar || !aoVivo ? 1 : Math.max(1, Math.ceil(decorrido / 60000))
     const a = autor
     setAutor(null)
-    await rodar(() => createClient().from('gols').insert({ partida_id: partida.id, lado: a.lado, autor_id: a.id, assist_id: assistId, minuto }))
+    const ok = await rodar(() => createClient().from('gols').insert({ partida_id: partida.id, lado: a.lado, autor_id: a.id, assist_id: assistId, minuto }))
+    if (ok) setAviso(`Gol de ${a.nome}${assistId ? ` (assist. ${nome(assistId)})` : ''}`)
   }
 
-  async function registrarDefesa(j: Jogador, tipo: 'acao' | 'goleiro') {
+  /** Começou pela assistência: escolhe quem fez o gol. */
+  async function registrarPorAssistencia(autorId: string) {
+    if (!assistDe) return
     const minuto = lancar || !aoVivo ? 1 : Math.max(1, Math.ceil(decorrido / 60000))
-    await rodar(() => createClient().from('defesas').insert({ partida_id: partida.id, lado: j.lado, jogador_id: j.id, minuto, tipo }))
+    const a = assistDe
+    setAssistDe(null)
+    const ok = await rodar(() => createClient().from('gols').insert({ partida_id: partida.id, lado: a.lado, autor_id: autorId, assist_id: a.id, minuto }))
+    if (ok) setAviso(`Gol de ${nome(autorId)} (assist. ${a.nome})`)
+  }
+
+  async function marcar(j: Jogador, acao: Acao) {
+    setSel(null)
+    if (acao === 'gol') return setAutor(j)
+    if (acao === 'assist') return setAssistDe(j)
+    const minuto = lancar || !aoVivo ? 1 : Math.max(1, Math.ceil(decorrido / 60000))
+    const supabase = createClient()
+    const ok =
+      acao === 'defesa' || acao === 'goleiro'
+        ? await rodar(() => supabase.from('defesas').insert({ partida_id: partida.id, lado: j.lado, jogador_id: j.id, minuto, tipo: acao === 'goleiro' ? 'goleiro' : 'acao' }))
+        : await rodar(() => supabase.from('infracoes').insert({ partida_id: partida.id, lado: j.lado, jogador_id: j.id, tipo: acao, minuto }))
+    const info = ACOES.find((x) => x.id === acao)!
+    if (ok) setAviso(`${info.rotulo} · ${j.nome} (${sinal(info.pts)})`)
+  }
+
+  async function trocarDeTime(j: Jogador) {
+    setSel(null)
+    await rodar(() => createClient().from('partida_jogadores').upsert({ partida_id: partida.id, jogador_id: j.id, lado: outro(j.lado) }))
   }
 
   async function apagarDefesa(d: Defesa) {
@@ -133,21 +182,9 @@ export default function AoVivo({
     await rodar(() => createClient().from('defesas').delete().eq('id', d.id))
   }
 
-  async function registrarInfracao(j: Jogador, tipo: 'sebo' | 'mao') {
-    const minuto = lancar || !aoVivo ? 1 : Math.max(1, Math.ceil(decorrido / 60000))
-    await rodar(() => createClient().from('infracoes').insert({ partida_id: partida.id, lado: j.lado, jogador_id: j.id, tipo, minuto }))
-  }
-
   async function apagarInfracao(x: Infracao) {
     if (!confirm(`Apagar ${INFRACAO_NOME[x.tipo].toLowerCase()} de ${nome(x.jogadorId)}?`)) return
     await rodar(() => createClient().from('infracoes').delete().eq('id', x.id))
-  }
-
-  function tocar(j: Jogador) {
-    if (modo === 'gol') setAutor(j)
-    else if (modo === 'defesa') registrarDefesa(j, 'acao')
-    else if (modo === 'goleiro') registrarDefesa(j, 'goleiro')
-    else registrarInfracao(j, modo)
   }
 
   async function tirar(j: Jogador) {
@@ -157,9 +194,11 @@ export default function AoVivo({
       infracoes.some((x) => x.jogadorId === j.id)
     ) {
       setAutor(null)
+      setSel(null)
       return setErro(`${j.nome} tem lance neste jogo. Apague o lance antes de tirar do time.`)
     }
     setAutor(null)
+    setSel(null)
     await rodar(() => createClient().from('partida_jogadores').delete().eq('partida_id', partida.id).eq('jogador_id', j.id))
   }
 
@@ -234,43 +273,6 @@ export default function AoVivo({
     )
   }
 
-  const colunaTime = (l: Lado) => {
-    const elencoTime = jogadores.filter((j) => j.lado === l)
-    return (
-      <div className="time-col">
-        <div className="time-head">
-          <span style={{ width: 12, height: 12, borderRadius: 6, background: corHex(cor(l)), boxShadow: '0 0 0 1px #4A4A45' }} />
-          <span className="flex-1 ellipsis">{cor(l)}</span>
-        </div>
-        {elencoTime.map((j) => {
-          const g = gols.filter((x) => x.autorId === j.id).length
-          const a = gols.filter((x) => x.assistId === j.id).length
-          const d = defesas.filter((x) => x.jogadorId === j.id && x.tipo === 'acao').length
-          const dg = defesas.filter((x) => x.jogadorId === j.id && x.tipo === 'goleiro').length
-          const s = infracoes.filter((x) => x.jogadorId === j.id && x.tipo === 'sebo').length
-          const m = infracoes.filter((x) => x.jogadorId === j.id && x.tipo === 'mao').length
-          const resumo = [g && `${g}G`, a && `${a}A`, d && `${d}D`, dg && `${dg} def. gol.`, s && `${s} sebo`, m && `${m} mão`].filter(Boolean).join(' · ')
-          return (
-            <button
-              key={j.id}
-              className={`jog-btn${modo === 'defesa' || modo === 'goleiro' ? ' defesa' : modo === 'sebo' || modo === 'mao' ? ' falta' : ''}`}
-              disabled={ocupado}
-              onClick={() => tocar(j)}
-            >
-              <span className="bold ellipsis" style={{ fontSize: 14, maxWidth: '100%' }}>{j.nome}</span>
-              <span className="mut" style={{ fontSize: 11 }}>
-                {resumo || `tocar = ${MODOS.find((x) => x.id === modo)!.rotulo.toLowerCase()}`}
-              </span>
-            </button>
-          )
-        })}
-        <button className="btn ghost sm" style={{ height: 40 }} onClick={() => setAdicionarEm(l)} disabled={ocupado}>
-          <IconMais size={14} stroke={2.4} /> Jogador
-        </button>
-      </div>
-    )
-  }
-
   const naPartida = new Set(jogadores.map((j) => j.id))
 
   return (
@@ -284,7 +286,7 @@ export default function AoVivo({
             Rodada {partida.rodada} · Jogo {partida.numero}
           </span>
           {aoVivo && !lancar ? (
-            <span className="row bold org" style={{ gap: 6, fontSize: 14 }}>
+            <span className="row bold org" style={{ gap: 6, fontSize: 14 }} suppressHydrationWarning>
               <span className="ao-vivo-dot" />
               AO VIVO · {mmss(decorrido)}
             </span>
@@ -327,53 +329,26 @@ export default function AoVivo({
       )}
 
       {editavel && (
-        <>
-          <div className="seg" role="tablist" aria-label="O que marcar">
-            {MODOS.map((x) => (
-              <button
-                key={x.id}
-                role="tab"
-                aria-selected={modo === x.id}
-                className={`${modo === x.id ? 'on' : ''}${x.pts < 0 ? ' neg' : ''}`}
-                onClick={() => {
-                  setAutor(null)
-                  setModo(x.id)
-                }}
-                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', lineHeight: 1.1, height: 52 }}
-              >
-                <span>{x.rotulo}</span>
-                <span style={{ fontSize: 12 }}>{sinal(x.pts)}</span>
-              </button>
-            ))}
-          </div>
-          <div className="passo">
-            {modo === 'gol' ? (
-              <>
-                <b>{autor ? 2 : 1}</b> {autor ? 'Quem deu a assistência?' : 'Toque em quem fez o gol'}
-              </>
-            ) : modo === 'defesa' ? (
-              <>
-                <b>1</b> Toque em quem fez o desarme ou a interceptação que encerrou a jogada. Cada toque vale uma ação.
-              </>
-            ) : modo === 'goleiro' ? (
-              <>
-                <b>1</b> Toque no goleiro que fez a defesa. Cada toque vale uma defesa.
-              </>
-            ) : modo === 'sebo' ? (
-              <>
-                <b>!</b> Toque em quem fez a ação de sebo. Tira {Math.abs(PONTOS.sebo)} pontos.
-              </>
-            ) : (
-              <>
-                <b>!</b> Toque em quem pôs a mão na bola de propósito. Tira {Math.abs(PONTOS.mao)} pontos e fica 2 minutos fora.
-              </>
-            )}
-          </div>
-          <div className="grid-2" style={{ alignItems: 'start' }}>
-            {colunaTime('A')}
-            {colunaTime('B')}
-          </div>
-        </>
+        <span className="passo">
+          <b>1</b> Toque no jogador para marcar um lance ou ver os números dele.
+        </span>
+      )}
+      <Quadra
+        jogadores={jogadores}
+        corA={partida.corA}
+        corB={partida.corB}
+        numeros={numeros}
+        onTocar={(j) => setSel(j as Jogador)}
+        onAdicionar={editavel ? setAdicionarEm : undefined}
+      />
+      {editavel && (
+        <div className="grid-2">
+          {(['A', 'B'] as Lado[]).map((l) => (
+            <button key={l} className="btn ghost sm" style={{ height: 40 }} onClick={() => setAdicionarEm(l)} disabled={ocupado}>
+              <IconMais size={14} stroke={2.4} /> Jogador no {cor(l)}
+            </button>
+          ))}
+        </div>
       )}
       {erro && <span className="erro" role="alert">{erro}</span>}
 
@@ -460,6 +435,129 @@ export default function AoVivo({
           Excluir este jogo
         </button>
       )}
+
+      {/* Ficha do jogador: números no jogo + lances */}
+      {sel &&
+        (() => {
+          const nj = numeros[sel.id]
+          const pts = nj?.pts ?? 0
+          const anel = corHex(cor(sel.lado)) === '#0B0B0A' ? '#8A8A84' : corHex(cor(sel.lado))
+          const lance = (id: Acao) => {
+            const a = ACOES.find((x) => x.id === id)!
+            if (id === 'gol')
+              return (
+                <button key={id} className="btn yel seta full" disabled={ocupado} onClick={() => marcar(sel, id)}>
+                  {a.rotulo}
+                  <span className="bola cond" style={{ fontSize: 18 }}>{sinal(a.pts)}</span>
+                </button>
+              )
+            return (
+              <button key={id} className={`jog-btn lance${a.pts < 0 ? ' neg' : ''}`} disabled={ocupado} onClick={() => marcar(sel, id)}>
+                <span className="bold">{a.rotulo}</span>
+                <span className="lance-pts">{sinal(a.pts)}</span>
+              </button>
+            )
+          }
+          return (
+            <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && setSel(null)}>
+              <div className="card sheet ficha" role="dialog" aria-label={sel.nome}>
+                <div className="ficha-topo">
+                  <Avatar id={sel.avatar} nome={sel.nome} size={52} borda={anel} />
+                  <div className="col flex-1" style={{ minWidth: 0, gap: 2 }}>
+                    <span className="ficha-nome">{sel.nome}</span>
+                    <span className="ficha-sub">
+                      <span style={{ width: 8, height: 8, borderRadius: 4, background: corHex(cor(sel.lado)), boxShadow: '0 0 0 1px #6b6b64' }} />
+                      {cor(sel.lado)}
+                      {sel.posicao ? ` · ${sel.posicao}` : ''}
+                    </span>
+                  </div>
+                  <button className="icon-btn" aria-label="Fechar" onClick={() => setSel(null)} style={{ alignSelf: 'flex-start' }}>
+                    ✕
+                  </button>
+                </div>
+
+                <div className="ficha-numeros card tight">
+                  <div className="destaque">
+                    <b className={pts < 0 ? 'neg' : ''}>{pts > 0 ? `+${pts}` : pts}</b>
+                    <span>pts</span>
+                  </div>
+                  {(
+                    [
+                      ['Gols', nj?.g ?? 0],
+                      ['Assist.', nj?.a ?? 0],
+                      ['Defesas', (nj?.d ?? 0) + (nj?.dg ?? 0)],
+                      ['Faltas', (nj?.s ?? 0) + (nj?.m ?? 0)],
+                    ] as const
+                  ).map(([k, v]) => (
+                    <div key={k}>
+                      <b>{v}</b>
+                      <span>{k}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {editavel && (
+                  <div className="ficha-lances">
+                    {lance('gol')}
+                    <div className="tres">
+                      {lance('assist')}
+                      {lance('defesa')}
+                      {lance('goleiro')}
+                    </div>
+                    <div className="dois">
+                      {lance('sebo')}
+                      {lance('mao')}
+                    </div>
+                  </div>
+                )}
+
+                <div className="between">
+                  {editavel ? (
+                    <button className="btn sm" style={{ background: 'transparent', color: 'var(--mut)', boxShadow: 'none', borderColor: 'transparent' }} onClick={() => tirar(sel)} disabled={ocupado}>
+                      Tirar do jogo
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                  <div className="row" style={{ gap: 8 }}>
+                    {editavel && (
+                      <button className="btn sm" onClick={() => trocarDeTime(sel)} disabled={ocupado}>
+                        Ir p/ {cor(outro(sel.lado))}
+                      </button>
+                    )}
+                    <Link href={`/perfil?id=${sel.id}`} className="btn sm">
+                      Ver perfil
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )
+        })()}
+
+      {/* Começou pela assistência: quem fez o gol? */}
+      {assistDe && (
+        <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && setAssistDe(null)}>
+          <div className="card sheet col gap-12" role="dialog" aria-label={`Assistência de ${assistDe.nome}`}>
+            <div className="col gap-4">
+              <span className="kicker">Assistência de {assistDe.nome}</span>
+              <span className="cond" style={{ fontSize: 28 }}>QUEM FEZ O GOL?</span>
+            </div>
+            <div className="grid-2">
+              {jogadores
+                .filter((j) => j.lado === assistDe.lado && j.id !== assistDe.id)
+                .map((j) => (
+                  <button key={j.id} className="jog-btn" onClick={() => registrarPorAssistencia(j.id)} disabled={ocupado}>
+                    <span className="bold ellipsis" style={{ maxWidth: '100%' }}>{j.nome}</span>
+                  </button>
+                ))}
+            </div>
+            <button className="btn sm" onClick={() => setAssistDe(null)}>Cancelar</button>
+          </div>
+        </div>
+      )}
+
+      {aviso && <div className="toast-lance" role="status">✓ {aviso}</div>}
 
       {/* Assistência */}
       {autor && (

@@ -16,7 +16,7 @@ export default async function PartidaAoVivo({
 
   const { data: partida } = await supabase
     .from('partidas')
-    .select('*, rodadas(numero), partida_jogadores(jogador_id, lado, profiles(nome, apelido))')
+    .select('*, rodadas(numero), partida_jogadores(jogador_id, lado, profiles(nome, apelido, avatar, posicao))')
     .eq('id', Number(id))
     .maybeSingle()
   if (!partida) notFound()
@@ -37,11 +37,15 @@ export default async function PartidaAoVivo({
     vitorias[cor] = (vitorias[cor] ?? 0) + 1
   }
 
-  type PJ = { jogador_id: string; lado: 'A' | 'B'; profiles: { nome: string; apelido: string | null } | null }
-  const jogadores = (partida.partida_jogadores as PJ[]).map((j) => ({
+  type PJ = { jogador_id: string; lado: 'A' | 'B'; profiles: { nome: string; apelido: string | null; avatar: string | null; posicao: string | null } | null }
+  const jogadores: { id: string; lado: 'A' | 'B'; nome: string; avatar?: string | null; posicao?: string | null }[] = (
+    partida.partida_jogadores as PJ[]
+  ).map((j) => ({
     id: j.jogador_id,
     lado: j.lado,
     nome: j.profiles ? nomeExibicao(j.profiles) : '?',
+    avatar: j.profiles?.avatar ?? null,
+    posicao: j.profiles?.posicao ?? null,
   }))
   // Quem aparece nos gols mas não está na escalação (jogos lançados sem os times)
   const nomes = new Map(((elenco ?? []) as Perfil[]).map((p) => [p.id, nomeExibicao(p)]))
