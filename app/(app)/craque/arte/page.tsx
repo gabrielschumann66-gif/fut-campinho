@@ -1,13 +1,12 @@
 import Link from 'next/link'
 import { IconVoltar } from '@/components/icons'
 import { carregarCraque } from '@/lib/craque'
-import { getConfig, getContexto } from '@/lib/dados'
-import { logoDe } from '@/lib/config'
+import { getContexto } from '@/lib/dados'
 import ArteStory from './ArteStory'
 
 export default async function Arte({ searchParams }: { searchParams: Promise<{ rodada?: string }> }) {
   const { rodada } = await searchParams
-  const [{ supabase }, config] = await Promise.all([getContexto(), getConfig()])
+  const { supabase } = await getContexto()
   const dados = await carregarCraque(supabase, rodada ? Number(rodada) : undefined)
 
   return (
@@ -19,23 +18,7 @@ export default async function Arte({ searchParams }: { searchParams: Promise<{ r
         <h1 className="title" style={{ fontSize: 28 }}>ARTE PARA O STORY</h1>
       </div>
       {dados ? (
-        <ArteStory
-          rodada={dados.craque.numero}
-          data={dados.craque.data}
-          nome={dados.craque.nome}
-          posicao={dados.posicao}
-          nivel={dados.nivel}
-          ovr={dados.ovr}
-          v={dados.craque.v}
-          gols={dados.craque.gols}
-          assist={dados.craque.assist}
-          pts={dados.craque.pts}
-          titulos={dados.titulos}
-          media={dados.mediaFmt}
-          avatar={dados.craque.avatar}
-          logo={logoDe(config)}
-          grupo={config.nome_grupo}
-        />
+        <ArteStory rodadaId={dados.craque.rodada_id} rodada={dados.craque.numero} />
       ) : (
         <div className="vazio">Nenhum craque para gerar arte ainda.</div>
       )}
