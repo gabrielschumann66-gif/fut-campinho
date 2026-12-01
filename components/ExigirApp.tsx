@@ -24,7 +24,7 @@ function detectar() {
  * No celular, o onboarding só abre dentro do app instalado na tela de início
  * (é assim que o iPhone libera notificações). No computador segue normal.
  */
-export default function ExigirApp({ grupo, children }: { grupo: string; children: React.ReactNode }) {
+export default function ExigirApp({ grupo, children, forcar = false }: { grupo: string; children: React.ReactNode; /** Pede a instalação mesmo fora do iPhone/Android detectado (avisos obrigatórios) */ forcar?: boolean }) {
   const [estado, setEstado] = useState<Estado>('checando')
   const [info, setInfo] = useState<ReturnType<typeof detectar> | null>(null)
   const [podeInstalar, setPodeInstalar] = useState(false)
@@ -34,7 +34,7 @@ export default function ExigirApp({ grupo, children }: { grupo: string; children
   useEffect(() => {
     const d = detectar()
     setInfo(d)
-    setEstado(d.instalado || d.sistema === 'outro' ? 'liberado' : 'instalar')
+    setEstado(d.instalado || (d.sistema === 'outro' && !forcar) ? 'liberado' : 'instalar')
     setPodeInstalar(!!window.__instalar)
     const pronto = () => setPodeInstalar(!!window.__instalar)
     const feito = () => setInstalou(true)
@@ -48,7 +48,7 @@ export default function ExigirApp({ grupo, children }: { grupo: string; children
       window.removeEventListener('app-instalado', feito)
       mq.removeEventListener?.('change', mudou)
     }
-  }, [])
+  }, [forcar])
 
   async function instalar() {
     const p = window.__instalar

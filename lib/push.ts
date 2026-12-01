@@ -23,8 +23,9 @@ export async function estadoAvisos(): Promise<EstadoAvisos> {
   if (!suporta) return ehIphone() && !instalado() ? 'precisa-instalar' : 'sem-suporte'
   if (Notification.permission === 'denied') return 'bloqueado'
   if (Notification.permission !== 'granted') return 'desligado'
-  const reg = await navigator.serviceWorker.ready
-  const sub = await reg.pushManager.getSubscription()
+  // getRegistration não fica esperando para sempre se o service worker ainda não foi registrado
+  const reg = await navigator.serviceWorker.getRegistration('/')
+  const sub = reg ? await reg.pushManager.getSubscription() : null
   return sub ? 'ligado' : 'desligado'
 }
 

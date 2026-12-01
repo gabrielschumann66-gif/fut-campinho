@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="app">
       {children}
       <BottomNav admin={isAdmin(perfil.papel)} />
-      <ExigirAvisos />
+      <ExigirAvisos grupo={config.nome_grupo} />
       <Confirmacao />
     </div>
   )
