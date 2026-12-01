@@ -120,6 +120,7 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
         <section className="col gap-8">
           <h2 className="h2">JOGOS DA RODADA ({encerradas.length})</h2>
           {encerradas.length === 0 && <div className="vazio">Nenhum jogo encerrado ainda.</div>}
+          {admin && encerradas.length > 0 && <span className="small mut">Alguém contestou um lance? Toque no jogo e em Editar lances.</span>}
           {encerradas.map((p) => {
             const venceu = p.conferir ? null : p.gols_a > p.gols_b ? 'A' : p.gols_b > p.gols_a ? 'B' : null
             return (

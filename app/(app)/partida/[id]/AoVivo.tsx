@@ -20,8 +20,10 @@ type Partida = {
   conferir: boolean
   iniciadaEm: string
   encerradaEm: string | null
+  pausadaEm: string | null
+  pausaMs: number
 }
-type Jogador = { id: string; lado: Lado; nome: string; avatar?: string | null; posicao?: string | null }
+type Jogador = { id: string; lado: Lado; nome: string; avatar?: string | null; posicao?: string | null; vaga?: number | null; saiu?: boolean }
 type Gol = { id: number; lado: Lado; autorId: string; assistId: string | null; minuto: number }
 type Defesa = { id: number; lado: Lado; jogadorId: string; minuto: number; tipo: 'acao' | 'goleiro' }
 type Infracao = { id: number; lado: Lado; jogadorId: string; tipo: 'sebo' | 'mao'; minuto: number }
@@ -43,6 +45,50 @@ const mmss = (ms: number) => {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 }
 const outro = (l: Lado): Lado => (l === 'A' ? 'B' : 'A')
+
+/** Tempo regulamentar de cada partida */
+const DURACAO = 10 * 60 * 1000
+
+/** Apito de fim de tempo (três silvos), feito na hora com o áudio do navegador. */
+let audio: AudioContext | null = null
+function liberarSom() {
+  try {
+    audio ??= new AudioContext()
+    if (audio.state === 'suspended') void audio.resume()
+  } catch {}
+}
+function apitar() {
+  try {
+    navigator.vibrate?.([350, 120, 350, 120, 900])
+  } catch {}
+  if (!audio) return
+  const t0 = audio.currentTime + 0.05
+  const silvos: [number, number][] = [
+    [0, 0.32],
+    [0.45, 0.32],
+    [0.9, 1.1],
+  ]
+  for (const [ini, dur] of silvos) {
+    const osc = audio.createOscillator()
+    const trem = audio.createOscillator()
+    const tremGanho = audio.createGain()
+    const vol = audio.createGain()
+    osc.type = 'square'
+    osc.frequency.value = 2350
+    trem.frequency.value = 28 // o "trinado" da bolinha do apito
+    tremGanho.gain.value = 140
+    trem.connect(tremGanho).connect(osc.frequency)
+    vol.gain.setValueAtTime(0, t0 + ini)
+    vol.gain.linearRampToValueAtTime(0.22, t0 + ini + 0.02)
+    vol.gain.setValueAtTime(0.22, t0 + ini + dur - 0.05)
+    vol.gain.linearRampToValueAtTime(0, t0 + ini + dur)
+    osc.connect(vol).connect(audio.destination)
+    for (const o of [osc, trem]) {
+      o.start(t0 + ini)
+      o.stop(t0 + ini + dur)
+    }
+  }
+}
 
 export default function AoVivo({
   partida,
@@ -75,17 +121,31 @@ export default function AoVivo({
   const [assistDe, setAssistDe] = useState<Jogador | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [adicionarEm, setAdicionarEm] = useState<Lado | null>(null)
+  const [substituir, setSubstituir] = useState<Jogador | null>(null)
+  const [vagasLocais, setVagasLocais] = useState<Record<string, number>>({})
   const [agora, setAgora] = useState(() => Date.now())
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const editavel = podeEditar && (aoVivo || corrigindo)
   const cor = (l: Lado) => (l === 'A' ? partida.corA : partida.corB)
+  const pausado = aoVivo && !!partida.pausadaEm
+  const relogio = aoVivo && !lancar
 
   useEffect(() => {
-    if (!aoVivo || lancar) return
-    const t = setInterval(() => setAgora(Date.now()), 1000)
+    if (!relogio || pausado) return
+    const t = setInterval(() => setAgora(Date.now()), 500)
     return () => clearInterval(t)
-  }, [aoVivo, lancar])
+  }, [relogio, pausado])
+
+  // O navegador só deixa tocar som depois de um toque na tela
+  useEffect(() => {
+    if (!relogio) return
+    window.addEventListener('pointerdown', liberarSom)
+    return () => window.removeEventListener('pointerdown', liberarSom)
+  }, [relogio])
+
+  // Volta ao que está no banco quando os dados chegam (o arrasto já foi salvo)
+  useEffect(() => setVagasLocais({}), [jogadores])
 
   // Placar em tempo real para todo mundo
   useEffect(() => {
@@ -96,6 +156,7 @@ export default function AoVivo({
       .on('postgres_changes', { event: '*', schema: 'public', table: 'infracoes', filter: `partida_id=eq.${partida.id}` }, () => router.refresh())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'defesas', filter: `partida_id=eq.${partida.id}` }, () => router.refresh())
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'partidas', filter: `id=eq.${partida.id}` }, () => router.refresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'partida_jogadores', filter: `partida_id=eq.${partida.id}` }, () => router.refresh())
       .subscribe()
     return () => {
       supabase.removeChannel(canal)
@@ -104,8 +165,34 @@ export default function AoVivo({
 
   const nome = (id: string | null) => (id ? jogadores.find((j) => j.id === id)?.nome ?? nomes[id] ?? '?' : '?')
   const golsDe = (l: Lado) => gols.filter((g) => g.lado === l).length
-  const fim = partida.encerradaEm ? new Date(partida.encerradaEm).getTime() : agora
-  const decorrido = fim - new Date(partida.iniciadaEm).getTime()
+  const fim = partida.encerradaEm
+    ? new Date(partida.encerradaEm).getTime()
+    : partida.pausadaEm
+      ? new Date(partida.pausadaEm).getTime()
+      : agora
+  const decorrido = fim - new Date(partida.iniciadaEm).getTime() - (partida.pausaMs ?? 0)
+  const esgotado = decorrido >= DURACAO
+
+  // Apito ao bater 10 minutos (uma vez por jogo, só se a tela estava aberta na hora)
+  useEffect(() => {
+    if (!relogio || pausado || decorrido < DURACAO || decorrido > DURACAO + 15000) return
+    const chave = `fut-apito-${partida.id}`
+    try {
+      if (sessionStorage.getItem(chave)) return
+      sessionStorage.setItem(chave, '1')
+    } catch {}
+    apitar()
+  }, [relogio, pausado, decorrido, partida.id])
+
+  async function pausarOuRetomar() {
+    const supabase = createClient()
+    if (partida.pausadaEm) {
+      const parado = Date.now() - new Date(partida.pausadaEm).getTime()
+      await rodar(() => supabase.from('partidas').update({ pausada_em: null, pausa_ms: (partida.pausaMs ?? 0) + Math.max(0, parado) }).eq('id', partida.id))
+    } else {
+      await rodar(() => supabase.from('partidas').update({ pausada_em: new Date().toISOString() }).eq('id', partida.id))
+    }
+  }
 
   // Toast curto confirmando o lance
   useEffect(() => {
@@ -174,7 +261,48 @@ export default function AoVivo({
 
   async function trocarDeTime(j: Jogador) {
     setSel(null)
-    await rodar(() => createClient().from('partida_jogadores').upsert({ partida_id: partida.id, jogador_id: j.id, lado: outro(j.lado) }))
+    await rodar(() => createClient().from('partida_jogadores').upsert({ partida_id: partida.id, jogador_id: j.id, lado: outro(j.lado), vaga: null }))
+  }
+
+  /** Arrastou na quadra: salva a vaga de cada jogador do time. */
+  async function mover(lado: Lado, vagas: Record<string, number>) {
+    setVagasLocais((v) => ({ ...v, ...vagas }))
+    await rodar(() =>
+      createClient()
+        .from('partida_jogadores')
+        .upsert(Object.entries(vagas).map(([jogador_id, vaga]) => ({ partida_id: partida.id, jogador_id, lado, vaga }))),
+    )
+  }
+
+  const temLance = (id: string) =>
+    gols.some((g) => g.autorId === id || g.assistId === id) || defesas.some((d) => d.jogadorId === id) || infracoes.some((x) => x.jogadorId === id)
+
+  /**
+   * Substituição (lesão, cansaço…): quem sai some da quadra mas mantém os lances que já fez.
+   * Quem entra fica no mesmo lugar. Sem substituto, o time só fica com um a menos.
+   */
+  async function trocar(sai: Jogador, entraId: string | null) {
+    setSubstituir(null)
+    setSel(null)
+    setAutor(null)
+    const supabase = createClient()
+    const ok = await rodar(async () => {
+      const r = temLance(sai.id)
+        ? await supabase.from('partida_jogadores').update({ saiu: true, vaga: null }).eq('partida_id', partida.id).eq('jogador_id', sai.id)
+        : await supabase.from('partida_jogadores').delete().eq('partida_id', partida.id).eq('jogador_id', sai.id)
+      if (r.error || !entraId) return r
+      return supabase
+        .from('partida_jogadores')
+        .upsert({ partida_id: partida.id, jogador_id: entraId, lado: sai.lado, saiu: false, vaga: vagasLocais[sai.id] ?? sai.vaga ?? null })
+    })
+    if (ok) setAviso(entraId ? `Sai ${sai.nome}, entra ${nome(entraId)}` : `${sai.nome} saiu do jogo`)
+  }
+
+  async function voltar(j: Jogador) {
+    const ok = await rodar(() =>
+      createClient().from('partida_jogadores').update({ saiu: false, vaga: null }).eq('partida_id', partida.id).eq('jogador_id', j.id),
+    )
+    if (ok) setAviso(`${j.nome} voltou pro ${cor(j.lado)}`)
   }
 
   async function apagarDefesa(d: Defesa) {
@@ -187,24 +315,9 @@ export default function AoVivo({
     await rodar(() => createClient().from('infracoes').delete().eq('id', x.id))
   }
 
-  async function tirar(j: Jogador) {
-    if (
-      gols.some((g) => g.autorId === j.id || g.assistId === j.id) ||
-      defesas.some((d) => d.jogadorId === j.id) ||
-      infracoes.some((x) => x.jogadorId === j.id)
-    ) {
-      setAutor(null)
-      setSel(null)
-      return setErro(`${j.nome} tem lance neste jogo. Apague o lance antes de tirar do time.`)
-    }
-    setAutor(null)
-    setSel(null)
-    await rodar(() => createClient().from('partida_jogadores').delete().eq('partida_id', partida.id).eq('jogador_id', j.id))
-  }
-
   async function adicionar(id: string, lado: Lado) {
     setAdicionarEm(null)
-    await rodar(() => createClient().from('partida_jogadores').upsert({ partida_id: partida.id, jogador_id: id, lado }))
+    await rodar(() => createClient().from('partida_jogadores').upsert({ partida_id: partida.id, jogador_id: id, lado, saiu: false, vaga: null }))
   }
 
   async function apagar(g: Gol) {
@@ -273,7 +386,9 @@ export default function AoVivo({
     )
   }
 
-  const naPartida = new Set(jogadores.map((j) => j.id))
+  const emCampo = jogadores.filter((j) => !j.saiu).map((j) => (j.id in vagasLocais ? { ...j, vaga: vagasLocais[j.id] } : j))
+  const sairam = jogadores.filter((j) => j.saiu)
+  const naPartida = new Set(emCampo.map((j) => j.id))
 
   return (
     <main className="screen" style={{ gap: 16 }}>
@@ -286,9 +401,9 @@ export default function AoVivo({
             Rodada {partida.rodada} · Jogo {partida.numero}
           </span>
           {aoVivo && !lancar ? (
-            <span className="row bold org" style={{ gap: 6, fontSize: 14 }} suppressHydrationWarning>
-              <span className="ao-vivo-dot" />
-              AO VIVO · {mmss(decorrido)}
+            <span className={`row bold ${pausado ? 'yel' : 'org'}`} style={{ gap: 6, fontSize: 14 }}>
+              {!pausado && <span className="ao-vivo-dot" />}
+              {pausado ? 'PAUSADO' : 'AO VIVO'}
             </span>
           ) : aoVivo ? (
             <span className="bold yel" style={{ fontSize: 14 }}>LANÇANDO RESULTADO</span>
@@ -315,6 +430,66 @@ export default function AoVivo({
         {placarTime('B')}
       </div>
 
+      {/* Cronômetro: 10 minutos, com pausa. Passou do tempo, conta o acréscimo em laranja e apita. */}
+      {relogio && (
+        <div className={`card relogio${pausado ? ' pausado' : ''}${esgotado ? ' esgotado' : ''}`}>
+          <div className="col" style={{ gap: 2, minWidth: 0 }}>
+            <span className="kicker">{pausado ? 'Relógio parado' : esgotado ? 'Tempo esgotado' : 'Tempo de jogo'}</span>
+            <span className="relogio-num" suppressHydrationWarning aria-live="off">
+              {esgotado ? `+${mmss(decorrido - DURACAO)}` : mmss(decorrido)}
+            </span>
+            <span className="relogio-barra" aria-hidden="true" suppressHydrationWarning>
+              <span suppressHydrationWarning style={{ width: `${Math.min(100, (decorrido / DURACAO) * 100)}%` }} />
+            </span>
+          </div>
+          {podeEditar && (
+            <button
+              className={`relogio-btn${pausado ? ' play' : ''}`}
+              onClick={pausarOuRetomar}
+              disabled={ocupado}
+              aria-label={pausado ? 'Retomar o relógio' : 'Pausar o relógio'}
+            >
+              {pausado ? (
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z" />
+                </svg>
+              ) : (
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="5" y="4" width="5" height="16" rx="1.5" />
+                  <rect x="14" y="4" width="5" height="16" rx="1.5" />
+                </svg>
+              )}
+              <span>{pausado ? 'Retomar' : 'Pausar'}</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Depois do jogo: alguém contestou? Dá para editar os lances */}
+      {podeEditar && !aoVivo && !corrigindo && (
+        <div className="card col gap-10" style={{ borderColor: 'var(--yel-line)' }}>
+          <div className="col" style={{ gap: 2 }}>
+            <span className="kicker">Alguém contestou?</span>
+            <span className="s13 mut">
+              Edite gols, assistências, defesas e quem jogou. O ranking e o craque da rodada recalculam sozinhos.
+            </span>
+          </div>
+          <button className="btn yel full" onClick={() => setCorrigindo(true)}>
+            Editar lances deste jogo
+          </button>
+        </div>
+      )}
+      {podeEditar && !aoVivo && corrigindo && (
+        <div className="card tight between" style={{ borderColor: 'var(--yel)', background: 'var(--yel-soft)' }}>
+          <span className="s13">
+            <b className="yel">Editando o jogo.</b> Toque no jogador para lançar ou apague nas listas abaixo.
+          </span>
+          <button className="btn sm yel" onClick={() => setCorrigindo(false)}>
+            Concluir
+          </button>
+        </div>
+      )}
+
       {partida.conferir && (
         <div className="card tight col gap-8" style={{ borderColor: 'var(--org)' }}>
           <span className="bold org">Times a conferir</span>
@@ -330,17 +505,37 @@ export default function AoVivo({
 
       {editavel && (
         <span className="passo">
-          <b>1</b> Toque no jogador para marcar um lance ou ver os números dele.
+          <b>1</b> Toque no jogador para marcar um lance. Arraste para mudar de lugar.
         </span>
       )}
       <Quadra
-        jogadores={jogadores}
+        jogadores={emCampo}
         corA={partida.corA}
         corB={partida.corB}
         numeros={numeros}
         onTocar={(j) => setSel(j as Jogador)}
         onAdicionar={editavel ? setAdicionarEm : undefined}
+        onMover={editavel ? mover : undefined}
       />
+      {sairam.length > 0 && (
+        <div className="col gap-6">
+          <span className="small mut" style={{ textTransform: 'uppercase', letterSpacing: 1 }}>Saíram do jogo · lances continuam valendo</span>
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+            {sairam.map((j) => (
+              <span key={j.id} className="chip row" style={{ gap: 6, paddingLeft: 4 }}>
+                <Avatar id={j.avatar} nome={j.nome} size={24} />
+                <span className="s13">{j.nome}</span>
+                <span style={{ width: 7, height: 7, borderRadius: 4, background: corHex(cor(j.lado)), boxShadow: '0 0 0 1px #6b6b64' }} />
+                {editavel && (
+                  <button className="btn sm" style={{ height: 26, padding: '0 10px', fontSize: 12 }} onClick={() => voltar(j)} disabled={ocupado}>
+                    Voltar
+                  </button>
+                )}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
       {editavel && (
         <div className="grid-2">
           {(['A', 'B'] as Lado[]).map((l) => (
@@ -513,8 +708,15 @@ export default function AoVivo({
 
                 <div className="between">
                   {editavel ? (
-                    <button className="btn sm" style={{ background: 'transparent', color: 'var(--mut)', boxShadow: 'none', borderColor: 'transparent' }} onClick={() => tirar(sel)} disabled={ocupado}>
-                      Tirar do jogo
+                    <button
+                      className="btn sm"
+                      onClick={() => {
+                        setSubstituir(sel)
+                        setSel(null)
+                      }}
+                      disabled={ocupado}
+                    >
+                      <IconTroca /> Substituir
                     </button>
                   ) : (
                     <span />
@@ -544,7 +746,7 @@ export default function AoVivo({
               <span className="cond" style={{ fontSize: 28 }}>QUEM FEZ O GOL?</span>
             </div>
             <div className="grid-2">
-              {jogadores
+              {emCampo
                 .filter((j) => j.lado === assistDe.lado && j.id !== assistDe.id)
                 .map((j) => (
                   <button key={j.id} className="jog-btn" onClick={() => registrarPorAssistencia(j.id)} disabled={ocupado}>
@@ -569,7 +771,7 @@ export default function AoVivo({
               <span className="s13 mut">Quem deu a assistência?</span>
             </div>
             <div className="grid-2">
-              {jogadores
+              {emCampo
                 .filter((j) => j.lado === autor.lado && j.id !== autor.id)
                 .map((j) => (
                   <button key={j.id} className="jog-btn" onClick={() => registrar(j.id)} disabled={ocupado}>
@@ -579,10 +781,52 @@ export default function AoVivo({
             </div>
             <button className="btn yel full" onClick={() => registrar(null)} disabled={ocupado}>Sem assistência</button>
             <div className="between">
-              <button className="btn sm" style={{ background: 'transparent', color: 'var(--mut)' }} onClick={() => tirar(autor)}>
-                Tirar {autor.nome} do time
+              <button
+                className="btn sm"
+                style={{ background: 'transparent', color: 'var(--mut)' }}
+                onClick={() => {
+                  setSubstituir(autor)
+                  setAutor(null)
+                }}
+              >
+                Substituir {autor.nome}
               </button>
               <button className="btn sm" onClick={() => setAutor(null)}>Cancelar</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Substituição: quem entra no lugar? */}
+      {substituir && (
+        <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && setSubstituir(null)}>
+          <div className="card sheet col gap-12" role="dialog" aria-label={`Substituir ${substituir.nome}`}>
+            <div className="row" style={{ gap: 12 }}>
+              <Avatar id={substituir.avatar} nome={substituir.nome} size={44} />
+              <div className="col flex-1" style={{ gap: 2, minWidth: 0 }}>
+                <span className="kicker">Sai do {cor(substituir.lado)}</span>
+                <span className="cond ellipsis" style={{ fontSize: 26, lineHeight: 1 }}>{substituir.nome.toUpperCase()}</span>
+              </div>
+            </div>
+            <span className="s13 mut">
+              {temLance(substituir.id)
+                ? 'Os lances que ele já fez continuam valendo. Quem entra?'
+                : 'Quem entra no lugar?'}
+            </span>
+            <div className="grid-2" style={{ maxHeight: '42dvh', overflowY: 'auto' }}>
+              {elenco
+                .filter((p) => !naPartida.has(p.id))
+                .map((p) => (
+                  <button key={p.id} className="jog-btn" onClick={() => trocar(substituir, p.id)} disabled={ocupado}>
+                    <span className="bold ellipsis" style={{ maxWidth: '100%' }}>{p.nome}</span>
+                  </button>
+                ))}
+            </div>
+            <div className="between">
+              <button className="btn sm" style={{ background: 'transparent', color: 'var(--mut)' }} onClick={() => trocar(substituir, null)} disabled={ocupado}>
+                Só tirar, sem substituto
+              </button>
+              <button className="btn sm" onClick={() => setSubstituir(null)}>Cancelar</button>
             </div>
           </div>
         </div>

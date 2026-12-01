@@ -466,3 +466,23 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
 /* Trava até ativar os avisos */
 .trava-avisos { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; display: flex; justify-content: center; }
 .trava-avisos .onb { width: 100%; max-width: 480px; }
+/* Quadra: arrastar jogador para outra vaga (ímã) */
+.q3-jog.arrastavel { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.q3-vaga { position: absolute; width: 46px; height: 46px; transform: translate(-50%, -50%); border-radius: 12px; border: 1.5px dashed rgba(253, 232, 25, 0.45); background: rgba(253, 232, 25, 0.06); opacity: 0; pointer-events: none; transition: opacity 0.15s, background 0.15s, border-color 0.15s; }
+.q3-vaga.vis { opacity: 1; }
+.q3-vaga.on { border-style: solid; border-color: var(--yel); background: rgba(253, 232, 25, 0.28); box-shadow: 0 0 18px rgba(253, 232, 25, 0.45); }
+.q3-fantasma { position: fixed; z-index: 60; transform: translate(-50%, -70%) scale(1.08); pointer-events: none; border-radius: 50%; box-shadow: 0 14px 26px rgba(0, 0, 0, 0.6); }
+/* Cronômetro da partida */
+.relogio { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 22px; }
+.relogio > .col { flex: 1; }
+.relogio-num { font-family: var(--cond); font-weight: 800; font-size: 68px; line-height: 0.9; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+.relogio-barra { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 8px; }
+.relogio-barra > span { display: block; height: 100%; border-radius: 3px; background: var(--yel); transition: width 0.5s linear; }
+.relogio.pausado .relogio-num { color: var(--mut); animation: relogio-pisca 1.2s steps(2, start) infinite; }
+.relogio.esgotado { border-color: var(--org); }
+.relogio.esgotado .relogio-num { color: var(--org); }
+.relogio.esgotado .relogio-barra > span { background: var(--org); }
+.relogio-btn { flex-shrink: 0; width: 84px; height: 84px; border-radius: 22px; border: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--line); color: var(--txt); font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+.relogio-btn.play { background: var(--yel); color: var(--bg); }
+.relogio-btn:active { transform: scale(0.96); }
+@keyframes relogio-pisca { to { visibility: hidden; } }

@@ -40,6 +40,35 @@ export default async function Craque({ searchParams }: { searchParams: Promise<{
         <h1 className="title" style={{ fontSize: 40 }}>Craque da rodada</h1>
       </div>
 
+      {/* Arte do story em destaque logo no topo: é ela que vai pro Instagram, não o print da tela */}
+      <Link
+        href={`/craque/arte?rodada=${craque.rodada_id}`}
+        className="card row"
+        style={{ width: '100%', gap: 14, padding: 12, borderColor: 'var(--yel-line)', background: 'linear-gradient(135deg, var(--yel-soft), var(--card) 70%)', color: 'var(--txt)', textDecoration: 'none' }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`/craque/arte/imagem?rodada=${craque.rodada_id}`}
+          alt=""
+          width={64}
+          height={114}
+          style={{ width: 64, height: 114, borderRadius: 10, objectFit: 'cover', background: '#070706', flexShrink: 0, boxShadow: '0 6px 16px rgba(0,0,0,.45)' }}
+        />
+        <span className="col flex-1" style={{ gap: 8, minWidth: 0 }}>
+          <span className="col" style={{ gap: 2 }}>
+            <span className="kicker" style={{ color: 'var(--yel)' }}>Arte pronta</span>
+            <span className="cond" style={{ fontSize: 24, lineHeight: 1 }}>POSTE NO SEU STORY</span>
+            <span className="small mut">Nada de print: a arte oficial do craque já está pronta.</span>
+          </span>
+          <span className="btn yel seta full" style={{ height: 46 }}>
+            Ver e compartilhar
+            <span className="bola" aria-hidden="true">
+              <IconUpload size={18} />
+            </span>
+          </span>
+        </span>
+      </Link>
+
       <Carta
         avatar={craque.avatar}
         logo={logoDe(config)}
@@ -74,7 +103,7 @@ export default async function Craque({ searchParams }: { searchParams: Promise<{
         <span className="small mut" style={{ textAlign: 'right', whiteSpace: 'pre-line' }}>{REGRA[nivel]}</span>
       </div>
 
-      <Link href={`/craque/arte?rodada=${craque.rodada_id}`} className="btn org full" style={{ height: 50 }}>
+      <Link href={`/craque/arte?rodada=${craque.rodada_id}`} className="btn yel full" style={{ height: 52 }}>
         <IconUpload />
         Gerar arte para o Story
       </Link>
