@@ -1,5 +1,6 @@
 'use client'
 
+import { confirmar } from '@/components/Confirmar'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -36,7 +37,7 @@ export default function CaixaLista({
   lista = lista.map((p) => (p.id in marcados ? { ...p, pago: marcados[p.id], pagoEm: marcados[p.id] ? p.pagoEm ?? hojeISO() : undefined, metodo: p.metodo ?? 'Pix' } : p))
 
   async function alternar(item: Item) {
-    if (item.pago && !confirm(`Desmarcar o pagamento de ${item.nome}?`)) return
+    if (item.pago && !(await confirmar(`Desmarcar o pagamento de ${item.nome}?`))) return
     setOcupado(item.id)
     setErro(null)
     setMarcados((m) => ({ ...m, [item.id]: !item.pago }))

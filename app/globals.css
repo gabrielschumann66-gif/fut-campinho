@@ -486,3 +486,7 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
 .relogio-btn.play { background: var(--yel); color: var(--bg); }
 .relogio-btn:active { transform: scale(0.96); }
 @keyframes relogio-pisca { to { visibility: hidden; } }
+/* Perfil: editar à vista */
+.editar-perfil-btn { height: 40px; border-radius: 20px; gap: 6px; padding: 0 14px; color: var(--yel); border-color: var(--yel-line); }
+.editar-perfil-cta { gap: 12px; padding: 12px 14px; width: 100%; color: var(--txt); border-color: var(--yel-line); background: linear-gradient(135deg, var(--yel-soft), var(--card) 75%); }
+.editar-perfil-seta { width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center; background: var(--yel); color: var(--bg); flex-shrink: 0; }

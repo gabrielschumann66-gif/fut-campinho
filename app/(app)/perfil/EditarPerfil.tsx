@@ -1,12 +1,31 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import Avatar from '@/components/Avatar'
+import EscolherAvatar from '@/components/EscolherAvatar'
 import { IconEngrenagem } from '@/components/icons'
 import { createClient } from '@/lib/supabase/client'
 import { erroMsg, type Perfil } from '@/lib/util'
 
 const POSICOES = ['GOL', 'ZAG', 'LAT', 'VOL', 'MEI', 'ATA']
+const EVENTO = 'fut-editar-perfil'
+
+/** Botão grande na tela do perfil que abre a mesma edição da engrenagem. */
+export function BotaoEditarPerfil({ perfil }: { perfil: Perfil }) {
+  return (
+    <button className="card row editar-perfil-cta" onClick={() => window.dispatchEvent(new Event(EVENTO))}>
+      <Avatar id={perfil.avatar} nome={perfil.nome} size={44} borda="var(--yel)" />
+      <span className="col flex-1" style={{ gap: 2, minWidth: 0, textAlign: 'left' }}>
+        <span className="bold" style={{ fontSize: 15 }}>Editar meu perfil</span>
+        <span className="small mut">Foto, apelido, posição e PIN</span>
+      </span>
+      <span className="editar-perfil-seta" aria-hidden="true">
+        <IconEngrenagem />
+      </span>
+    </button>
+  )
+}
 
 export default function EditarPerfil({ perfil, abrirSenha }: { perfil: Perfil; abrirSenha: boolean }) {
   const router = useRouter()
@@ -14,9 +33,19 @@ export default function EditarPerfil({ perfil, abrirSenha }: { perfil: Perfil; a
   const [nome, setNome] = useState(perfil.nome)
   const [apelido, setApelido] = useState(perfil.apelido ?? '')
   const [posicao, setPosicao] = useState(perfil.posicao)
+  const [avatar, setAvatar] = useState<string | null>(perfil.avatar ?? null)
   const [senha, setSenha] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null)
   const [salvando, setSalvando] = useState(false)
+
+  useEffect(() => {
+    const abrir = () => {
+      setMsg(null)
+      setAberto(true)
+    }
+    window.addEventListener(EVENTO, abrir)
+    return () => window.removeEventListener(EVENTO, abrir)
+  }, [])
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault()
@@ -25,7 +54,7 @@ export default function EditarPerfil({ perfil, abrirSenha }: { perfil: Perfil; a
     const supabase = createClient()
     const { error } = await supabase
       .from('profiles')
-      .update({ nome: nome.trim(), apelido: apelido.trim() || null, posicao })
+      .update({ nome: nome.trim(), apelido: apelido.trim() || null, posicao, avatar })
       .eq('id', perfil.id)
     if (!error && senha) {
       const r = await supabase.auth.updateUser({ password: senha })
@@ -49,29 +78,32 @@ export default function EditarPerfil({ perfil, abrirSenha }: { perfil: Perfil; a
 
   return (
     <>
-      <button className="icon-btn" aria-label="Configurações do perfil" aria-expanded={aberto} onClick={() => setAberto((a) => !a)}>
-        <IconEngrenagem />
+      <button className="btn sm editar-perfil-btn" aria-label="Editar perfil" aria-expanded={aberto} onClick={() => setAberto((a) => !a)}>
+        <IconEngrenagem size={18} />
+        Editar
       </button>
       {aberto && (
-        <div
-          role="dialog"
-          aria-label="Editar perfil"
-          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 20, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
-          onClick={(e) => e.target === e.currentTarget && setAberto(false)}
-        >
-          <form onSubmit={salvar} className="card col gap-12" style={{ width: '100%', maxWidth: 480, borderRadius: '24px 24px 0 0', padding: 20, paddingBottom: 32 }}>
+        <div className="sheet-bg" role="dialog" aria-label="Editar perfil" onClick={(e) => e.target === e.currentTarget && setAberto(false)}>
+          <form onSubmit={salvar} className="card sheet col gap-16">
             <div className="between">
               <h2 className="h2">EDITAR PERFIL</h2>
-              <button type="button" className="btn sm" onClick={() => setAberto(false)}>Fechar</button>
+              <button type="button" className="btn sm" onClick={() => setAberto(false)}>
+                Fechar
+              </button>
             </div>
-            <label className="field">
-              Nome
-              <input className="input" value={nome} onChange={(e) => setNome(e.target.value)} required />
-            </label>
-            <label className="field">
-              Apelido (aparece no ranking)
-              <input className="input" value={apelido} onChange={(e) => setApelido(e.target.value)} />
-            </label>
+
+            <EscolherAvatar perfilId={perfil.id} nome={apelido.trim() || nome} valor={avatar} onChange={setAvatar} />
+
+            <div className="grid-2" style={{ gap: 10 }}>
+              <label className="field">
+                Nome
+                <input className="input" value={nome} onChange={(e) => setNome(e.target.value)} required />
+              </label>
+              <label className="field">
+                Apelido
+                <input className="input" value={apelido} placeholder="Aparece no ranking" onChange={(e) => setApelido(e.target.value)} />
+              </label>
+            </div>
             <div className="field">
               Posição
               <div className="chips">
@@ -96,8 +128,12 @@ export default function EditarPerfil({ perfil, abrirSenha }: { perfil: Perfil; a
               />
             </label>
             {msg && <span className={msg.ok ? 'ok' : 'erro'}>{msg.t}</span>}
-            <button className="btn yel full" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>
-            <button type="button" className="btn full" onClick={sair}>Sair da conta</button>
+            <button className="btn yel full" style={{ height: 52 }} disabled={salvando}>
+              {salvando ? 'Salvando…' : 'Salvar perfil'}
+            </button>
+            <button type="button" className="btn full" style={{ background: 'transparent', color: 'var(--mut)' }} onClick={sair}>
+              Sair da conta
+            </button>
           </form>
         </div>
       )}

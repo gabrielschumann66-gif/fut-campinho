@@ -1,5 +1,6 @@
 'use client'
 
+import { confirmar } from '@/components/Confirmar'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { IconMais } from '@/components/icons'
@@ -43,7 +44,7 @@ export default function RegrasView({ regras, podeEditar, meuId }: { regras: Regr
   }
 
   async function excluir(r: Regra) {
-    if (!confirm(`Excluir a regra "${r.titulo}"?`)) return
+    if (!(await confirmar(`Excluir a regra "${r.titulo}"?`))) return
     const { error } = await createClient().from('regras').delete().eq('id', r.id)
     if (error) return setErro(erroMsg(error))
     router.refresh()

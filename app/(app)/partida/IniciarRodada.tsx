@@ -1,5 +1,6 @@
 'use client'
 
+import { confirmar } from '@/components/Confirmar'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -35,7 +36,7 @@ export default function IniciarRodada({
 
 Ela já começa sozinha ${quando}.` : ''}`
       : 'Começar uma rodada hoje?'
-    if (!confirm(msg)) return
+    if (!(await confirmar(msg))) return
     setOcupado(true)
     setErro(null)
     const supabase = createClient()

@@ -1,5 +1,6 @@
 'use client'
 
+import { confirmar } from '@/components/Confirmar'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -306,12 +307,12 @@ export default function AoVivo({
   }
 
   async function apagarDefesa(d: Defesa) {
-    if (!confirm(`Apagar a ${d.tipo === 'goleiro' ? 'defesa de goleiro' : 'ação de defesa'} de ${nome(d.jogadorId)}?`)) return
+    if (!(await confirmar(`Apagar a ${d.tipo === 'goleiro' ? 'defesa de goleiro' : 'ação de defesa'} de ${nome(d.jogadorId)}?`))) return
     await rodar(() => createClient().from('defesas').delete().eq('id', d.id))
   }
 
   async function apagarInfracao(x: Infracao) {
-    if (!confirm(`Apagar ${INFRACAO_NOME[x.tipo].toLowerCase()} de ${nome(x.jogadorId)}?`)) return
+    if (!(await confirmar(`Apagar ${INFRACAO_NOME[x.tipo].toLowerCase()} de ${nome(x.jogadorId)}?`))) return
     await rodar(() => createClient().from('infracoes').delete().eq('id', x.id))
   }
 
@@ -321,7 +322,7 @@ export default function AoVivo({
   }
 
   async function apagar(g: Gol) {
-    if (!confirm(`Apagar o gol de ${nome(g.autorId)}?`)) return
+    if (!(await confirmar(`Apagar o gol de ${nome(g.autorId)}?`))) return
     await rodar(() => createClient().from('gols').delete().eq('id', g.id))
   }
 
@@ -341,7 +342,8 @@ export default function AoVivo({
     const a = golsDe('A')
     const b = golsDe('B')
     const resultado = a === b ? 'empate' : `vitória do ${a > b ? partida.corA : partida.corB}`
-    if (!confirm(`${lancar ? 'Salvar' : 'Encerrar'} o jogo ${a} × ${b} (${resultado})?`)) return
+    if (!(await confirmar(`${lancar ? 'Salvar' : 'Encerrar'} o jogo ${a} × ${b}?
+${resultado[0].toUpperCase() + resultado.slice(1)}.`, { acao: lancar ? 'Salvar jogo' : 'Encerrar jogo' }))) return
     const ok = await rodar(() =>
       createClient().from('partidas').update({ status: 'encerrada', encerrada_em: new Date().toISOString() }).eq('id', partida.id),
     )
@@ -350,7 +352,7 @@ export default function AoVivo({
 
   /** Jogo lançado sem os times: coloca autores/assistências na escalação e libera vitória/derrota. */
   async function marcarConferido() {
-    if (!confirm('Os gols de cada time e quem jogou estão certos? A partir daqui o jogo conta vitória e derrota.')) return
+    if (!(await confirmar('Os gols de cada time e quem jogou estão certos? A partir daqui o jogo conta vitória e derrota.'))) return
     const supabase = createClient()
     const linhas = new Map<string, Lado>()
     for (const j of jogadores) linhas.set(j.id, j.lado)
@@ -368,7 +370,7 @@ export default function AoVivo({
   }
 
   async function excluirJogo() {
-    if (!confirm(`Excluir o jogo ${partida.numero} e todos os lances dele?`)) return
+    if (!(await confirmar(`Excluir o jogo ${partida.numero} e todos os lances dele?`))) return
     const ok = await rodar(() => createClient().from('partidas').delete().eq('id', partida.id))
     if (ok) router.push('/partida')
   }

@@ -1,5 +1,6 @@
 'use client'
 
+import { confirmar } from '@/components/Confirmar'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -32,7 +33,7 @@ export default function RodadaControles({
       jogos === 0
         ? `A Rodada ${numero} ainda não tem nenhum jogo registrado.\n\nFinalizar mesmo assim?`
         : `Finalizar a Rodada ${numero} com ${jogos} ${jogos === 1 ? 'jogo' : 'jogos'}?\n\nO ranking fecha e sai o craque da rodada.`
-    if (!confirm(msg)) return
+    if (!(await confirmar(msg, { acao: "Finalizar rodada", perigo: true }))) return
     setOcupado(true)
     setErro(null)
     const { error } = await createClient().from('rodadas').update({ status: 'encerrada' }).eq('id', rodadaId)
@@ -46,7 +47,7 @@ export default function RodadaControles({
       status === 'encerrada'
         ? `Reabrir a Rodada ${numero}?\n\n${jogos ? 'Ela volta para "em andamento" com os jogos e gols que já tem.' : 'Ela volta para "agendada", com as presenças confirmadas.'}`
         : `Resetar a Rodada ${numero}?\n\nEla volta para "agendada", como antes de tocar em Iniciar. As presenças continuam.`
-    if (!confirm(msg)) return
+    if (!(await confirmar(msg, { acao: status === "encerrada" ? "Reabrir rodada" : "Resetar rodada" }))) return
     setOcupado(true)
     setErro(null)
     setAviso(null)

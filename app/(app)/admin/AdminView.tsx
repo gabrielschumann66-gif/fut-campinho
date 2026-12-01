@@ -1,5 +1,6 @@
 'use client'
 
+import { confirmar } from '@/components/Confirmar'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { IconLixo, IconMais } from '@/components/icons'
@@ -179,14 +180,14 @@ export default function AdminView({
   }
 
   async function resetar(id: string, nome: string) {
-    if (!confirm(`Resetar o acesso de ${nome}? Ele vai criar um PIN novo no próximo acesso.`)) return
+    if (!(await confirmar(`Resetar o acesso de ${nome}? Ele vai criar um PIN novo no próximo acesso.`))) return
     const feito = await exec(() => supabase().rpc('resetar_acesso', { p_perfil: id }), `Acesso de ${nome} resetado.`)
     if (feito) setForm(null)
   }
 
   async function excluir(id: string, nome: string) {
     if (comLance.includes(id)) return setErro(`${nome} já tem jogos registrados. Marque como inativo em vez de excluir.`)
-    if (!confirm(`Excluir ${nome} do elenco?`)) return
+    if (!(await confirmar(`Excluir ${nome} do elenco?`))) return
     const feito = await exec(() => supabase().from('profiles').delete().eq('id', id), `${nome} excluído.`)
     if (feito) setForm(null)
   }
@@ -195,7 +196,7 @@ export default function AdminView({
   const nCapitaes = elenco.filter((j) => j.papel === 'capitao').length
 
   async function passarPresidencia(id: string, nome: string) {
-    if (!confirm(`Passar a presidência para ${nome}? Você vira jogador e perde o acesso de presidente.`)) return
+    if (!(await confirmar(`Passar a presidência para ${nome}? Você vira jogador e perde o acesso de presidente.`))) return
     const feito = await exec(() => supabase().rpc('passar_presidencia', { p_novo: id }), `${nome} agora é o presidente.`)
     if (feito) {
       setForm(null)
@@ -327,7 +328,7 @@ export default function AdminView({
                   <button
                     className="icon-btn"
                     aria-label={`Excluir rodada ${r.numero}`}
-                    onClick={() => confirm(`Excluir a rodada ${r.numero}?`) && exec(() => supabase().from('rodadas').delete().eq('id', r.id))}
+                    onClick={async () => (await confirmar(`Excluir a rodada ${r.numero}?`)) && exec(() => supabase().from('rodadas').delete().eq('id', r.id))}
                   >
                     <IconLixo />
                   </button>

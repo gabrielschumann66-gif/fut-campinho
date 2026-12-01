@@ -107,6 +107,11 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
         </Link>
       )}
 
+      {/* Finalizar fica logo no topo durante a rodada: no fim do dia é o que o presidente procura */}
+      {admin && rodada?.status === 'em_andamento' && (
+        <RodadaControles rodadaId={rodada.id} numero={rodada.numero} status="em_andamento" temAoVivo={!!aoVivo} jogos={lista.length} />
+      )}
+
       {admin && aConferir > 0 && (
         <div className="card tight row" style={{ borderColor: 'var(--org)' }}>
           <span className="badge org">{aConferir}</span>
@@ -147,7 +152,7 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
         !admin && <div className="vazio">Nenhuma rodada ainda.</div>
       )}
 
-      {admin && rodada && (rodada.status === 'em_andamento' || podeReabrir) && (
+      {admin && rodada && rodada.status !== 'em_andamento' && podeReabrir && (
         <RodadaControles
           rodadaId={rodada.id}
           numero={rodada.numero}

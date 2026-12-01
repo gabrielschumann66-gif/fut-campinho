@@ -16,7 +16,7 @@ import {
   type Stats,
 } from '@/lib/util'
 import Desempenho from './Desempenho'
-import EditarPerfil from './EditarPerfil'
+import EditarPerfil, { BotaoEditarPerfil } from './EditarPerfil'
 
 type Lance = { chave: string; ordem: number; sigla: string; titulo: string; sub: string; pts: string; bg: string; fg: string }
 
@@ -209,6 +209,8 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
           }
         />
       </div>
+
+      {souEu && <BotaoEditarPerfil perfil={jogador} />}
 
       <div className="grid-2">
         <div className="tile trofeu dest">

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import BottomNav from '@/components/BottomNav'
+import Confirmacao from '@/components/Confirmar'
 import ExigirAvisos from '@/components/ExigirAvisos'
 import { getConfig, getContexto } from '@/lib/dados'
 import { isAdmin, precisaOnboarding } from '@/lib/util'
@@ -14,6 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {children}
       <BottomNav admin={isAdmin(perfil.papel)} />
       <ExigirAvisos />
+      <Confirmacao />
     </div>
   )
 }
