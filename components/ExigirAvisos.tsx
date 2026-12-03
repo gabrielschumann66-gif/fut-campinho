@@ -145,7 +145,7 @@ export default function ExigirAvisos({ grupo }: { grupo: string }) {
 
 function TelaAvisos({ titulo, corpo, acao, erro }: { titulo: string; corpo: React.ReactNode; acao?: React.ReactNode; erro?: string | null }) {
   return (
-    <div className="onb" style={{ minHeight: '100dvh' }}>
+    <div className="onb" style={{ minHeight: 'calc(100dvh - env(safe-area-inset-top, 0px))' }}>
       <div className="onb-conteudo" style={{ justifyContent: 'center' }}>
         <div className="onb-ilus col gap-8">
           {[
