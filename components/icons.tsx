@@ -104,3 +104,23 @@ export const IconTroca = ({ size = 16, stroke = 2 }: P) => (
     <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
   </svg>
 )
+/** Assistência: bola + passe tracejado */
+export const IconAssist = ({ size = 18, stroke = 2 }: P) => (
+  <svg {...base(size, stroke)}>
+    <circle cx="5" cy="18" r="2.5" />
+    <path d="M8 16.5c4-1 7-4.5 9-10" strokeDasharray="2.5 2.5" />
+    <path d="m14 6.5 3-.5.5 3" />
+  </svg>
+)
+export const IconRelogio = ({ size = 16, stroke = 2.4 }: P) => (
+  <svg {...base(size, stroke)}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </svg>
+)
+export const IconLocal = ({ size = 16, stroke = 2.4 }: P) => (
+  <svg {...base(size, stroke)}>
+    <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" />
+    <circle cx="12" cy="9.5" r="2.5" />
+  </svg>
+)

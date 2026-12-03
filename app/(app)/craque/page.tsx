@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import Carta from '@/components/Carta'
+import Avatar from '@/components/Avatar'
+import Carta, { Coroa } from '@/components/Carta'
 import { IconUpload } from '@/components/icons'
 import { carregarCraque } from '@/lib/craque'
 import { getConfig, getContexto } from '@/lib/dados'
@@ -17,7 +18,7 @@ na rodada`,
 
 export default async function Craque({ searchParams }: { searchParams: Promise<{ rodada?: string }> }) {
   const { rodada } = await searchParams
-  const [{ supabase }, config] = await Promise.all([getContexto(), getConfig()])
+  const [{ supabase, perfil }, config] = await Promise.all([getContexto(), getConfig()])
   const dados = await carregarCraque(supabase, rodada ? Number(rodada) : undefined)
 
   if (!dados) {
@@ -33,14 +34,21 @@ export default async function Craque({ searchParams }: { searchParams: Promise<{
   }
 
   const { craque, nivel } = dados
+  // Só quem ganhou o título vê o botão de postar a arte
+  const souEu = craque.jogador_id === perfil.id
+  const daSemana = dados.outrasRodadas[0]?.rodada_id === craque.rodada_id
   return (
     <main className="screen" style={{ alignItems: 'center' }}>
       <div className="col" style={{ alignItems: 'center', gap: 2 }}>
-        <span className="kicker">Man of the Match · Rodada {craque.numero} · {ddmm(craque.data)}</span>
-        <h1 className="title" style={{ fontSize: 40 }}>Craque da rodada</h1>
+        <span className="kicker ouro-txt row" style={{ gap: 6 }}>
+          <Coroa size={14} cor="#f3d570" />
+          {souEu && daSemana ? 'Você é o craque da semana' : `Rodada ${craque.numero} · ${ddmm(craque.data)}`}
+        </span>
+        <h1 className="title" style={{ fontSize: 40 }}>{daSemana ? 'Craque da semana' : 'Craque da rodada'}</h1>
       </div>
 
-      {/* Arte do story em destaque logo no topo: é ela que vai pro Instagram, não o print da tela */}
+      {/* Arte do story em destaque logo no topo, só para quem ganhou: é ela que vai pro Instagram */}
+      {souEu && (
       <Link
         href={`/craque/arte?rodada=${craque.rodada_id}`}
         className="card row"
@@ -68,6 +76,7 @@ export default async function Craque({ searchParams }: { searchParams: Promise<{
           </span>
         </span>
       </Link>
+      )}
 
       <Carta
         avatar={craque.avatar}
@@ -103,27 +112,46 @@ export default async function Craque({ searchParams }: { searchParams: Promise<{
         <span className="small mut" style={{ textAlign: 'right', whiteSpace: 'pre-line' }}>{REGRA[nivel]}</span>
       </div>
 
-      <Link href={`/craque/arte?rodada=${craque.rodada_id}`} className="btn yel full" style={{ height: 52 }}>
-        <IconUpload />
-        Gerar arte para o Story
-      </Link>
-
+      {/* Craques de cada rodada: tocar abre o daquela rodada */}
       {dados.outrasRodadas.length > 1 && (
-        <div className="col gap-8" style={{ width: '100%' }}>
-          <h2 className="h2">Outras rodadas</h2>
-          <div className="chips">
+        <section className="col gap-8" style={{ width: '100%' }}>
+          <div className="between">
+            <h2 className="h2">Craques de cada rodada</h2>
+            <span className="small mut">{dados.outrasRodadas.length} rodadas</span>
+          </div>
+          <div className="trilho">
             {dados.outrasRodadas.map((r) => (
               <Link
                 key={r.rodada_id}
                 href={`/craque?rodada=${r.rodada_id}`}
-                className={`chip${r.rodada_id === craque.rodada_id ? ' on' : ''}`}
-                style={{ display: 'inline-flex', alignItems: 'center' }}
+                className={`cq-rod toque${r.rodada_id === craque.rodada_id ? ' on' : ''}`}
+                aria-current={r.rodada_id === craque.rodada_id ? 'true' : undefined}
               >
-                R{r.numero} · {ddmm(r.data)}
+                <span className="cq-num">R{r.numero}</span>
+                <Avatar id={r.avatar} nome={r.nome} size={44} />
+                <b className="ellipsis">{r.nome.split(' ')[0]}</b>
+                <span>{r.pts} pts</span>
               </Link>
             ))}
           </div>
-        </div>
+        </section>
+      )}
+
+      {dados.podio.length > 1 && (
+        <section className="col gap-8" style={{ width: '100%' }}>
+          <h2 className="h2">Pódio da rodada {craque.numero}</h2>
+          {dados.podio.map((p, i) => (
+            <Link key={p.jogador_id} href={`/perfil?id=${p.jogador_id}`} className="item toque">
+              <span className={`medalha metal-${i + 1}`}>{i + 1}</span>
+              <Avatar id={p.avatar} nome={p.nome} size={38} />
+              <span className="flex-1 ellipsis" style={{ fontWeight: 600 }}>{p.nome}</span>
+              <span className="cond" style={{ fontSize: 20 }}>
+                {p.pts}
+                <span className="small mut" style={{ fontFamily: 'var(--font-body)', fontWeight: 500 }}> pts</span>
+              </span>
+            </Link>
+          ))}
+        </section>
       )}
     </main>
   )

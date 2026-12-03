@@ -1,10 +1,12 @@
 import Link from 'next/link'
-import Avatar, { molduraDe } from '@/components/Avatar'
+import Avatar from '@/components/Avatar'
 import Confirmados from '@/components/Confirmados'
 import { Coroa, MiniCarta } from '@/components/Carta'
 import ConfirmarPresenca from '@/components/ConfirmarPresenca'
 import { logoDe } from '@/lib/config'
-import { IconCaixa, IconEngrenagem, IconLivro, IconMais, IconSeta, IconUsuarios } from '@/components/icons'
+import { IconAssist, IconBola, IconCaixa, IconEngrenagem, IconEstrela, IconLivro, IconLocal, IconRelogio, IconSeta, IconTrofeu, IconUsuarios } from '@/components/icons'
+import { IconeCargo } from '@/components/IconesCargo'
+import { IconePosicao, NOME_POSICAO } from '@/components/IconesPosicao'
 import { getConfig, getContexto, temporadaAtual } from '@/lib/dados'
 import {
   PAPEL_LABEL,
@@ -53,6 +55,18 @@ export default async function Inicio() {
   const meuOvr = overall(eu && eu.rodadas ? eu.pts / eu.rodadas : 0)
   const meuNivel = nivelOverall(meuOvr)
   const nivel = craque ? nivelRodada(craque.pts) : null
+  const souCraque = !!craque && craque.jogador_id === perfil.id
+  const admin = isAdmin(perfil.papel)
+  const financeiro = isFinanceiro(perfil.papel)
+  const gestao = [
+    admin && { href: '/admin?aba=elenco', ic: <IconUsuarios size={22} />, rotulo: 'Jogadores' },
+    admin && {
+      href: perfil.papel === 'presidente' ? '/configurar' : '/admin?aba=config',
+      ic: <IconEngrenagem size={22} />,
+      rotulo: perfil.papel === 'presidente' ? 'Grupo e agenda' : 'Agenda e regras',
+    },
+    financeiro && { href: '/caixa', ic: <IconCaixa size={22} />, rotulo: 'Mensalidades' },
+  ].filter(Boolean) as { href: string; ic: React.ReactNode; rotulo: string }[]
 
   // Jogo rolando agora: placar ao vivo na tela inicial
   const { data: jogo } =
@@ -61,28 +75,24 @@ export default async function Inicio() {
       : { data: null }
 
   return (
-    <main className="screen">
-      <header className="between">
-        <div className="row">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={logoDe(config)} alt={`Escudo do ${config.nome_grupo}`} width={56} height={56} style={{ objectFit: 'contain' }} />
-          <div className="col">
-            <span className="cond" style={{ fontSize: 22, letterSpacing: 0.5 }}>{config.nome_grupo.toUpperCase()}</span>
-            <span className="s13 mut">
-              Fala, {primeiroNome(nomeExibicao(perfil))} · {PAPEL_LABEL[perfil.papel]}
+    <main className="screen" style={{ gap: 22 }}>
+      {/* Quem sou eu: nome e cargo com ícone */}
+      <header className="row" style={{ gap: 12 }}>
+        <Link href="/perfil" aria-label="Meu perfil" style={{ display: 'inline-flex' }}>
+          <Avatar id={perfil.avatar} nome={nomeExibicao(perfil)} size={48} borda="var(--yel)" />
+        </Link>
+        <div className="col flex-1" style={{ gap: 5, minWidth: 0 }}>
+          <span className="ola ellipsis">Fala, {primeiroNome(nomeExibicao(perfil))}</span>
+          <span className="row" style={{ gap: 6 }}>
+            <span className={`cargo ${perfil.papel}`}>
+              <IconeCargo papel={perfil.papel} size={13} />
+              {PAPEL_LABEL[perfil.papel]}
             </span>
-          </div>
+            <span className="small mut ellipsis">{config.nome_grupo}</span>
+          </span>
         </div>
-        <div className="row" style={{ gap: 8 }}>
-          {isAdmin(perfil.papel) && (
-            <Link href="/admin" className="icon-btn" aria-label="Gestão do grupo">
-              <IconEngrenagem />
-            </Link>
-          )}
-          <Link href="/perfil" aria-label="Meu perfil" style={{ display: 'inline-flex' }}>
-            <Avatar id={perfil.avatar} nome={nomeExibicao(perfil)} size={46} borda="var(--yel)" />
-          </Link>
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={logoDe(config)} alt={`Escudo do ${config.nome_grupo}`} width={44} height={44} style={{ objectFit: 'contain' }} />
       </header>
 
       <section className="bloco-yel col gap-12">
@@ -98,9 +108,10 @@ export default async function Inicio() {
               <span className="cond" style={{ fontSize: 60, lineHeight: 0.9, fontWeight: 900, letterSpacing: -1 }}>
                 {diaSemana(proxima.data)} · {ddmm(proxima.data)}
               </span>
-              <span style={{ fontSize: 15, fontWeight: 700, opacity: 0.75, marginTop: 6 }}>
-                {hhmm(proxima.horario)} · {proxima.local}
-              </span>
+              <div className="info-chips" style={{ marginTop: 10 }}>
+                <span><IconRelogio /> {hhmm(proxima.horario)}</span>
+                {proxima.local && <span><IconLocal /> {proxima.local}</span>}
+              </div>
             </div>
             <Confirmados
               lista={pres.map((p) => ({ id: p.jogador_id, nome: p.profiles ? nomeExibicao(p.profiles) : '?', avatar: p.profiles?.avatar ?? null }))}
@@ -156,102 +167,86 @@ export default async function Inicio() {
         )
       )}
 
-      {isAdmin(perfil.papel) && (
-        <section className="col gap-8">
-          <h2 className="h2">{perfil.papel === 'presidente' ? 'Presidência' : 'Capitão'}</h2>
-          <div className="grid-3">
-            <Link href="/partida/nova" className="acao-card destaque">
-              <IconMais size={26} />
-              <span>Registrar jogo</span>
+      {/* Craque da semana: sempre no Início. Quem ganhou vê o botão do story. */}
+      {craque && nivel && (
+        <section className="card craque-destaque col" style={{ padding: souCraque ? 18 : 14, gap: 14 }}>
+          <Link href="/craque" className="row toque" style={{ gap: 14, color: 'var(--txt)' }}>
+            <MiniCarta nivel={nivel} ovr={overall(craque.pts)} rotulo="MVP" largura={souCraque ? 84 : 68} avatar={craque.avatar} nome={craque.nome} />
+            <div className="col gap-4 flex-1" style={{ minWidth: 0 }}>
+              <span className="kicker ouro-txt row" style={{ gap: 5 }}>
+                <Coroa size={14} cor="#f3d570" />
+                {souCraque ? 'Você é o craque da semana' : 'Craque da semana'}
+              </span>
+              <span className="cond ellipsis" style={{ fontSize: 26, lineHeight: 1 }}>{craque.nome.toUpperCase()}</span>
+              <span className="s13 mut">
+                Rodada {craque.numero} · {craque.v} vit. · {craque.gols} gols · {craque.assist} assist.
+              </span>
+            </div>
+            {!souCraque && <span style={{ color: '#f3d570' }}><IconSeta /></span>}
+          </Link>
+          {souCraque && (
+            <Link href={`/craque/arte?rodada=${craque.rodada_id}`} className="btn yel full seta toque" style={{ height: 54, fontSize: 18 }}>
+              Postar a arte no story
+              <span className="bola" style={{ width: 42, height: 42 }}><IconSeta /></span>
             </Link>
-            <Link href="/admin?aba=elenco" className="acao-card">
-              <span className="yel"><IconUsuarios size={26} /></span>
-              <span>Jogadores</span>
-            </Link>
-            <Link href={perfil.papel === 'presidente' ? '/configurar' : '/admin?aba=config'} className="acao-card">
-              <span className="yel"><IconEngrenagem size={26} /></span>
-              <span>{perfil.papel === 'presidente' ? 'Grupo' : 'Regras e agenda'}</span>
-            </Link>
-          </div>
+          )}
         </section>
       )}
-      {isFinanceiro(perfil.papel) && (
-        <Link href="/caixa" className="atalho" style={{ }}>
-          <span className="yel"><IconCaixa size={22} /></span>
-          <span className="flex-1 bold">Marcar mensalidades do mês</span>
-          <span className="yel"><IconSeta /></span>
-        </Link>
-      )}
 
-      {craque && nivel && (
-        <Link href="/craque" className="card craque-destaque" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 14, color: 'var(--txt)' }}>
-          <MiniCarta nivel={nivel} ovr={overall(craque.pts)} rotulo="MVP" largura={68} avatar={craque.avatar} nome={craque.nome} />
-          <div className="col gap-4 flex-1">
-            <span className="kicker ouro-txt row" style={{ gap: 5 }}><Coroa size={14} cor="#f3d570" />Craque da rodada {craque.numero}</span>
-            <span className="cond ellipsis" style={{ fontSize: 26 }}>{craque.nome.toUpperCase()}</span>
-            <span className="s13 mut">
-              {craque.v} vit. · {craque.gols} gols · {craque.assist} assist. · {craque.pts} pts
-            </span>
-          </div>
-          <span style={{ color: '#f3d570' }}><IconSeta /></span>
-        </Link>
-      )}
-
-      <Link href="/perfil" className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12, color: 'var(--txt)', borderColor: 'var(--yel-line)' }}>
-        <div className="row">
-          <MiniCarta nivel={meuNivel} ovr={meuOvr} rotulo={perfil.posicao} largura={68} avatar={perfil.avatar} nome={nomeExibicao(perfil)} />
-          <div className="col flex-1 gap-4">
+      {/* Minha carta, com os números da temporada em destaque */}
+      <Link href="/perfil" className="card col toque" style={{ gap: 14, color: 'var(--txt)', borderColor: 'var(--yel-line)' }}>
+        <div className="row" style={{ gap: 14 }}>
+          <MiniCarta nivel={meuNivel} ovr={meuOvr} rotulo={perfil.posicao} largura={72} avatar={perfil.avatar} nome={nomeExibicao(perfil)} />
+          <div className="col flex-1" style={{ gap: 6, minWidth: 0 }}>
             <span className="kicker">Meu perfil</span>
-            <span className="cond ellipsis" style={{ fontSize: 24 }}>{nomeExibicao(perfil).toUpperCase()}</span>
-            <span className="s13 mut">Carta, gráficos e seus lances</span>
+            <span className="cond ellipsis" style={{ fontSize: 26, lineHeight: 1 }}>{nomeExibicao(perfil).toUpperCase()}</span>
+            {NOME_POSICAO[perfil.posicao] && (
+              <span className="pos-chip">
+                <span className="ic"><IconePosicao pos={perfil.posicao} size={15} /></span>
+                {NOME_POSICAO[perfil.posicao]}
+              </span>
+            )}
           </div>
           <span className="yel"><IconSeta /></span>
         </div>
-        <div className="grid-4 center">
-          <div className="col"><span className="cond org" style={{ fontSize: 24 }}>{minhaPos >= 0 ? `${minhaPos + 1}º` : '—'}</span><span className="small mut">ranking</span></div>
-          <div className="col"><span className="cond yel" style={{ fontSize: 24 }}>{eu?.pts ?? 0}</span><span className="small mut">pontos</span></div>
-          <div className="col"><span className="cond" style={{ fontSize: 24 }}>{eu?.gols ?? 0}</span><span className="small mut">gols</span></div>
-          <div className="col"><span className="cond" style={{ fontSize: 24 }}>{eu?.assist ?? 0}</span><span className="small mut">assist.</span></div>
+        <div className="stats-ic">
+          <div><span className="ic"><IconTrofeu size={18} /></span><b className="org">{minhaPos >= 0 ? `${minhaPos + 1}º` : '—'}</b><span>Ranking</span></div>
+          <div><span className="ic"><IconEstrela size={18} /></span><b className="yel">{eu?.pts ?? 0}</b><span>Pontos</span></div>
+          <div><span className="ic"><IconBola size={18} /></span><b>{eu?.gols ?? 0}</b><span>Gols</span></div>
+          <div><span className="ic"><IconAssist size={18} /></span><b>{eu?.assist ?? 0}</b><span>Assist.</span></div>
         </div>
       </Link>
 
-      <section className="col gap-10">
-        <div className="between">
-          <h2 className="h2">Top 3 da temporada</h2>
-          <Link href="/ranking" className="s13" style={{ fontWeight: 600 }}>Ver ranking</Link>
-        </div>
-        {lista.slice(0, 3).map((p, i) => (
-          <Link key={p.jogador_id} href={`/perfil?id=${p.jogador_id}`} className="item">
-            <span className={`medalha metal-${i + 1}`}>{i + 1}</span>
-            <Avatar id={p.avatar} nome={p.nome} size={40} moldura={molduraDe(i)} />
-            <span className="flex-1 ellipsis" style={{ fontWeight: 600, fontSize: 16 }}>{p.nome}</span>
-            <span className="cond" style={{ fontSize: 20 }}>
-              {p.pts}
-              <span className="small mut" style={{ fontFamily: 'var(--font-body)', fontWeight: 500 }}> pts</span>
-            </span>
-          </Link>
-        ))}
-        {[0, 1, 2].slice(Math.min(3, lista.length)).map((i) => (
-          <div key={`vago-${i}`} className="item" aria-label={`${i + 1}º lugar a definir`}>
-            <span className={`medalha metal-${i + 1}`} style={{ opacity: 0.55 }}>{i + 1}</span>
-            <span className="avatar" style={{ width: 40, height: 40, fontSize: 17, color: 'var(--mut)', boxShadow: 'inset 0 0 0 1.5px var(--line)', background: 'var(--card)' }} aria-hidden="true">?</span>
-            <span className="flex-1 mut" style={{ fontWeight: 600, fontSize: 16 }}>A definir</span>
-            <span className="cond mut" style={{ fontSize: 20 }}>—</span>
+      {/* Gestão do cargo: só o que não tem outro caminho (Registrar jogo é o + laranja) */}
+      {gestao.length > 0 && (
+        <section className="col gap-8">
+          <span className="kicker row" style={{ gap: 6 }}>
+            <IconeCargo papel={perfil.papel} size={14} />
+            {PAPEL_LABEL[perfil.papel]}
+          </span>
+          <div className="gestao" style={{ gridTemplateColumns: `repeat(${gestao.length}, minmax(0, 1fr))` }}>
+            {gestao.map((g) => (
+              <Link key={g.href} href={g.href} className="toque">
+                <span className="ic">{g.ic}</span>
+                {g.rotulo}
+              </Link>
+            ))}
           </div>
-        ))}
-      </section>
+        </section>
+      )}
 
-      <div className="col gap-8">
-        <Link href="/regras" className="atalho">
-          <span className="yel"><IconLivro /></span>
-          <span className="flex-1" style={{ fontWeight: 600 }}>Regras do {config.nome_grupo}</span>
-          <span className="mut"><IconSeta /></span>
+      {/* O que não está na barra de baixo */}
+      <div className="atalhos-2" style={{ gridTemplateColumns: financeiro ? '1fr' : '1fr 1fr' }}>
+        <Link href="/regras" className="atalho toque">
+          <span className="yel"><IconLivro size={18} /></span>
+          Regras do grupo
         </Link>
-        <Link href="/caixa" className="atalho">
-          <span className="yel"><IconCaixa size={20} /></span>
-          <span className="flex-1" style={{ fontWeight: 600 }}>Caixa e mensalidade</span>
-          <span className="mut"><IconSeta /></span>
-        </Link>
+        {!financeiro && (
+          <Link href="/caixa" className="atalho toque">
+            <span className="yel"><IconCaixa size={18} /></span>
+            Caixa
+          </Link>
+        )}
       </div>
     </main>
   )

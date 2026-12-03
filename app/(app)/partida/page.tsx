@@ -1,7 +1,10 @@
 import Link from 'next/link'
+import Avatar from '@/components/Avatar'
+import { Coroa } from '@/components/Carta'
 import { IconMais, IconSeta } from '@/components/icons'
 import { getConfig, getContexto, temporadaAtual } from '@/lib/dados'
 import { corHex, ddmm, diaSemana, hhmm, isAdmin, nomeExibicao, type Perfil } from '@/lib/util'
+import CardAoVivo from './CardAoVivo'
 import IniciarRodada from './IniciarRodada'
 import RodadaControles from './RodadaControles'
 
@@ -31,21 +34,30 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
   const rodada = (rodadaParam ? rodadas.find((r) => r.id === Number(rodadaParam)) : null) ?? aberta ?? rodadas.find((r) => r.status === 'encerrada') ?? null
   const proximoNumero = Math.max(0, ...rodadas.filter((r) => r.temporada === temporada).map((r) => r.numero)) + 1
 
-  const [{ data: partidas }, { data: presencas }, { data: todosJog }] = rodada
+  const [{ data: partidas }, { data: presencas }, { data: todosJog }, { data: jogosPorRodada }, { data: craqueRodada }] = rodada
     ? await Promise.all([
         supabase.from('v_partida_placar').select('*').eq('rodada_id', rodada.id).order('numero', { ascending: false }),
         supabase.from('presencas').select('jogador_id, criado_em').eq('rodada_id', rodada.id).order('criado_em'),
         supabase.from('profiles').select('*').eq('ativo', true).order('nome'),
+        // Quantos jogos cada rodada teve (para o trilho do topo)
+        supabase.from('partidas').select('rodada_id').eq('status', 'encerrada').in('rodada_id', rodadas.map((r) => r.id)),
+        supabase.from('v_craque_rodada').select('jogador_id, nome, avatar, pts').eq('rodada_id', rodada.id).maybeSingle(),
       ])
-    : [{ data: [] }, { data: [] }, { data: [] }]
+    : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: null }]
 
   const lista = (partidas ?? []) as Placar[]
   const aoVivo = lista.find((p) => p.status === 'ao_vivo')
+  const { data: relogio } = aoVivo
+    ? await supabase.from('partidas').select('iniciada_em, pausada_em, pausa_ms').eq('id', aoVivo.id).maybeSingle()
+    : { data: null }
+  const nJogos: Record<number, number> = {}
+  for (const p of (jogosPorRodada ?? []) as { rodada_id: number }[]) nJogos[p.rodada_id] = (nJogos[p.rodada_id] ?? 0) + 1
+  const totalGols = lista.filter((p) => p.status === 'encerrada').reduce((t, p) => t + p.gols_a + p.gols_b, 0)
+  const craque = craqueRodada as { jogador_id: string; nome: string; avatar: string | null; pts: number } | null
   const encerradas = lista.filter((p) => p.status === 'encerrada')
   const aConferir = encerradas.filter((p) => p.conferir).length
   const confirmadosIds = (presencas ?? []).map((p) => p.jogador_id as string)
   const jogadores = (todosJog ?? []) as Perfil[]
-  const outras = rodadas.filter((r) => r.id !== rodada?.id).slice(0, 8)
   // Só a última rodada finalizada pode ser reaberta, e só se nenhuma outra estiver em andamento
   const ultimaEncerrada = rodadas.find((r) => r.status === 'encerrada')
   const podeReabrir =
@@ -77,6 +89,32 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
         )}
       </div>
 
+      {/* Rodadas a um toque: a de hoje primeiro, as passadas em seguida */}
+      {rodadas.length > 1 && (
+        <nav className="trilho" aria-label="Rodadas">
+          {rodadas.map((r) => {
+            const on = r.id === rodada?.id
+            return (
+              <Link key={r.id} href={`/partida?rodada=${r.id}`} className={`rod toque${on ? ' on' : ''}${r.status === 'em_andamento' ? ' viva' : ''}`} aria-current={on ? 'page' : undefined}>
+                <span className="rod-r">R{r.numero}</span>
+                <b>{r.status === 'em_andamento' ? 'Hoje' : ddmm(r.data)}</b>
+                <span className="rod-st">
+                  {r.status === 'em_andamento' ? (
+                    <>
+                      <span className="ao-vivo-dot" /> rolando
+                    </>
+                  ) : r.status === 'agendada' ? (
+                    'agendada'
+                  ) : (
+                    `${nJogos[r.id] ?? 0} ${nJogos[r.id] === 1 ? 'jogo' : 'jogos'}`
+                  )}
+                </span>
+              </Link>
+            )
+          })}
+        </nav>
+      )}
+
       {/* Ações do capitão/presidente */}
       {admin && !aberta && (
         <section className="card col gap-10" style={{ borderColor: 'var(--yel-line)' }}>
@@ -95,15 +133,39 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
       )}
 
       {aoVivo && (
-        <Link href={`/partida/${aoVivo.id}`} className="card row" style={{ color: 'var(--txt)', borderColor: 'var(--org)' }}>
-          <div className="col flex-1 gap-4">
-            <span className="row s13 bold org" style={{ gap: 6 }}><span className="ao-vivo-dot" />AO VIVO · JOGO {aoVivo.numero}</span>
-            <span className="cond" style={{ fontSize: 30 }}>
-              {aoVivo.cor_a} {aoVivo.gols_a} × {aoVivo.gols_b} {aoVivo.cor_b}
-            </span>
-            {admin && <span className="small mut">Toque para registrar os gols</span>}
+        <CardAoVivo
+          id={aoVivo.id}
+          numero={aoVivo.numero}
+          corA={aoVivo.cor_a}
+          corB={aoVivo.cor_b}
+          golsA={aoVivo.gols_a}
+          golsB={aoVivo.gols_b}
+          iniciadaEm={relogio?.iniciada_em ?? null}
+          pausadaEm={relogio?.pausada_em ?? null}
+          pausaMs={Number(relogio?.pausa_ms ?? 0)}
+          admin={admin}
+        />
+      )}
+
+      {/* Rodada que já acabou: o craque e os números dela */}
+      {rodada?.status === 'encerrada' && craque && (
+        <Link href={`/craque?rodada=${rodada.id}`} className="card craque-destaque col toque" style={{ gap: 14, padding: 14, color: 'var(--txt)' }}>
+          <div className="row" style={{ gap: 12 }}>
+            <Avatar id={craque.avatar} nome={craque.nome} size={46} borda="#f3d570" />
+            <div className="col flex-1" style={{ gap: 2, minWidth: 0 }}>
+              <span className="kicker ouro-txt row" style={{ gap: 5 }}>
+                <Coroa size={13} cor="#f3d570" />
+                Craque da rodada {rodada.numero}
+              </span>
+              <span className="cond ellipsis" style={{ fontSize: 24, lineHeight: 1 }}>{craque.nome.toUpperCase()}</span>
+            </div>
+            <span style={{ color: '#f3d570' }}><IconSeta /></span>
           </div>
-          <span className="mut"><IconSeta /></span>
+          <div className="jg-nums">
+            <span><b>{encerradas.length}</b> {encerradas.length === 1 ? 'jogo' : 'jogos'}</span>
+            <span><b>{totalGols}</b> gols</span>
+            <span><b>{craque.pts}</b> pts do craque</span>
+          </div>
         </Link>
       )}
 
@@ -182,18 +244,6 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
         </section>
       )}
 
-      {outras.length > 0 && (
-        <section className="col gap-8">
-          <h2 className="h2">OUTRAS RODADAS</h2>
-          <div className="chips">
-            {outras.map((r) => (
-              <Link key={r.id} href={`/partida?rodada=${r.id}`} className="chip" style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--txt)' }}>
-                R{r.numero} · {ddmm(r.data)}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
     </main>
   )
 }

@@ -25,6 +25,7 @@ export default function ConfirmarPresenca({
   function alternar() {
     setErro(null)
     const novo = !otimista
+    if (novo) navigator.vibrate?.(18)
     startTransition(async () => {
       setOtimista(novo)
       const supabase = createClient()
@@ -52,7 +53,7 @@ export default function ConfirmarPresenca({
           {otimista ? 'Presença confirmada' : lotado ? 'Lista cheia' : 'Confirmar presença'}
           {otimista && <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 600, textTransform: 'none', opacity: 0.6, marginTop: 3 }}>toque para cancelar</span>}
         </span>
-        <span className="bola" aria-hidden="true">
+        <span key={String(otimista)} className={`bola${otimista ? ' pulo' : ''}`} aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
             {otimista ? <path d="M5 12.5 10 17l9-10" /> : <path d="M12 5v14M5 12h14" />}
           </svg>

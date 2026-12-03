@@ -422,6 +422,29 @@ ${resultado[0].toUpperCase() + resultado.slice(1)}.`, { acao: lancar ? 'Salvar j
         )}
       </div>
 
+      {/* Cronômetro: pílula pequena presa no topo. O foco é a quadra; o tempo é só apoio. */}
+      {relogio && (
+        <div className={`relogio-pilula${pausado ? ' pausado' : ''}${esgotado ? ' esgotado' : ''}`} role="timer" aria-label="Tempo de jogo">
+          <span className="relogio-pilula-num" suppressHydrationWarning>
+            {esgotado ? `+${mmss(decorrido - DURACAO)}` : mmss(decorrido)}
+          </span>
+          {podeEditar && (
+            <button className={`relogio-pilula-btn${pausado ? ' play' : ''}`} onClick={pausarOuRetomar} disabled={ocupado} aria-label={pausado ? 'Retomar o relógio' : 'Pausar o relógio'}>
+              {pausado ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z" />
+                </svg>
+              ) : (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="5" y="4" width="5" height="16" rx="1.5" />
+                  <rect x="14" y="4" width="5" height="16" rx="1.5" />
+                </svg>
+              )}
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="card grid-3" style={{ alignItems: 'center', borderRadius: 24, padding: '18px 16px' }}>
         {placarTime('A')}
         <div className="cond row" style={{ justifyContent: 'center', gap: 8, fontSize: 60 }} aria-live="polite">
@@ -431,41 +454,6 @@ ${resultado[0].toUpperCase() + resultado.slice(1)}.`, { acao: lancar ? 'Salvar j
         </div>
         {placarTime('B')}
       </div>
-
-      {/* Cronômetro: 10 minutos, com pausa. Passou do tempo, conta o acréscimo em laranja e apita. */}
-      {relogio && (
-        <div className={`card relogio${pausado ? ' pausado' : ''}${esgotado ? ' esgotado' : ''}`}>
-          <div className="col" style={{ gap: 2, minWidth: 0 }}>
-            <span className="kicker">{pausado ? 'Relógio parado' : esgotado ? 'Tempo esgotado' : 'Tempo de jogo'}</span>
-            <span className="relogio-num" suppressHydrationWarning aria-live="off">
-              {esgotado ? `+${mmss(decorrido - DURACAO)}` : mmss(decorrido)}
-            </span>
-            <span className="relogio-barra" aria-hidden="true" suppressHydrationWarning>
-              <span suppressHydrationWarning style={{ width: `${Math.min(100, (decorrido / DURACAO) * 100)}%` }} />
-            </span>
-          </div>
-          {podeEditar && (
-            <button
-              className={`relogio-btn${pausado ? ' play' : ''}`}
-              onClick={pausarOuRetomar}
-              disabled={ocupado}
-              aria-label={pausado ? 'Retomar o relógio' : 'Pausar o relógio'}
-            >
-              {pausado ? (
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z" />
-                </svg>
-              ) : (
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <rect x="5" y="4" width="5" height="16" rx="1.5" />
-                  <rect x="14" y="4" width="5" height="16" rx="1.5" />
-                </svg>
-              )}
-              <span>{pausado ? 'Retomar' : 'Pausar'}</span>
-            </button>
-          )}
-        </div>
-      )}
 
       {/* Depois do jogo: alguém contestou? Dá para editar os lances */}
       {podeEditar && !aoVivo && !corrigindo && (
