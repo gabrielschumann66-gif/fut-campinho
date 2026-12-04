@@ -95,7 +95,7 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
           {rodadas.map((r) => {
             const on = r.id === rodada?.id
             return (
-              <Link key={r.id} href={`/partida?rodada=${r.id}`} className={`rod toque${on ? ' on' : ''}${r.status === 'em_andamento' ? ' viva' : ''}`} aria-current={on ? 'page' : undefined}>
+              <Link key={r.id} href={`/partida?rodada=${r.id}`} className={`rod-card toque${on ? ' on' : ''}${r.status === 'em_andamento' ? ' viva' : ''}`} aria-current={on ? 'page' : undefined}>
                 <span className="rod-r">R{r.numero}</span>
                 <b>{r.status === 'em_andamento' ? 'Hoje' : ddmm(r.data)}</b>
                 <span className="rod-st">

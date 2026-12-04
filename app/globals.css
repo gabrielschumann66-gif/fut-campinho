@@ -538,16 +538,16 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
 .cq-rod.on .cq-num { color: #f3d570; }
 
 /* Trilho de rodadas (Jogos) */
-.rod { flex-shrink: 0; min-width: 82px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--sup); box-shadow: var(--hi); color: var(--txt); }
-.rod:hover { color: var(--txt); }
+.rod-card { flex-shrink: 0; min-width: 82px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--sup); box-shadow: var(--hi); color: var(--txt); }
+.rod-card:hover { color: var(--txt); }
 .rod-r { font-family: var(--cond); font-weight: 800; font-size: 12px; letter-spacing: 1px; color: var(--mut); }
-.rod b { font-family: var(--cond); font-size: 20px; line-height: 1; }
+.rod-card b { font-family: var(--cond); font-size: 20px; line-height: 1; }
 .rod-st { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--mut); font-weight: 600; }
-.rod.viva { border-color: rgba(253, 98, 1, 0.5); }
-.rod.viva .rod-st { color: #ff8a3d; }
-.rod.on { background: var(--txt); border-color: var(--txt); color: var(--bg); box-shadow: none; }
-.rod.on:hover { color: var(--bg); }
-.rod.on .rod-r, .rod.on .rod-st { color: rgba(0, 0, 0, 0.6); }
+.rod-card.viva { border-color: rgba(253, 98, 1, 0.5); }
+.rod-card.viva .rod-st { color: #ff8a3d; }
+.rod-card.on { background: var(--txt); border-color: var(--txt); color: var(--bg); box-shadow: none; }
+.rod-card.on:hover { color: var(--bg); }
+.rod-card.on .rod-r, .rod-card.on .rod-st { color: rgba(0, 0, 0, 0.6); }
 
 /* Jogo ao vivo na lista: placar é o destaque, o tempo é uma pílula pequena */
 .jg-vivo { display: flex; flex-direction: column; gap: 10px; color: var(--txt); border-color: var(--org); }
