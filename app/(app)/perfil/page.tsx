@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import AtivarAvisos from '@/components/AtivarAvisos'
-import Carta from '@/components/Carta'
-import { IconEstrela, IconLivro, IconSeta, IconVoltar } from '@/components/icons'
+import Carta, { Coroa } from '@/components/Carta'
+import { IconAssist, IconBola, IconEstrela, IconLivro, IconSeta, IconTrofeu, IconVoltar } from '@/components/icons'
+import { IconePosicao } from '@/components/IconesPosicao'
 import { getConfig, getContexto, temporadaAtual } from '@/lib/dados'
 import { logoDe } from '@/lib/config'
 import {
@@ -19,6 +20,48 @@ import Desempenho from './Desempenho'
 import EditarPerfil, { BotaoEditarPerfil } from './EditarPerfil'
 
 type Lance = { chave: string; ordem: number; sigla: string; titulo: string; sub: string; pts: string; bg: string; fg: string }
+
+const IconIgual = ({ size = 18 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+    <path d="M6 9h12M6 15h12" />
+  </svg>
+)
+const IconQueda = ({ size = 18 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 7l6 6 4-4 8 8M21 11v6h-6" />
+  </svg>
+)
+const IconRaio = ({ size = 18 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z" />
+  </svg>
+)
+
+/** Ícone de cada tipo de lance (os outros continuam com a sigla) */
+const ICONE_LANCE: Record<string, React.ReactNode> = {
+  GOL: <IconBola size={18} />,
+  AST: <IconAssist size={18} />,
+  DEF: <IconePosicao pos="ZAG" size={18} />,
+  DG: <IconePosicao pos="GOL" size={18} />,
+}
+
+/** Anel de progresso */
+function Anel({ pct, cor, valor, rotulo }: { pct: number; cor: string; valor: string; rotulo: string }) {
+  const r = 26
+  const c = 2 * Math.PI * r
+  return (
+    <div className="pf-anel">
+      <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r={r} fill="none" stroke="var(--line)' strokeWidth='6" />
+        {pct > 0 && (
+          <circle cx="32" cy="32" r={r} fill="none" stroke={cor} strokeWidth="6" strokeLinecap="round" strokeDasharray={`${(c * Math.min(100, pct)) / 100} ${c}`} transform="rotate(-90 32 32)" />
+        )}
+      </svg>
+      <b>{valor}</b>
+      <span>{rotulo}</span>
+    </div>
+  )
+}
 
 export default async function PerfilPage({ searchParams }: { searchParams: Promise<{ id?: string; senha?: string }> }) {
   const { id, senha } = await searchParams
@@ -142,14 +185,14 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
 
   const presenca = encerradasTemp ? Math.round((n / encerradasTemp) * 100) : 0
   const barras = [
-    { k: 'Aproveitamento', v: jogos ? `${Math.round((st!.v / jogos) * 100)}%` : '—', pct: jogos ? (st!.v / jogos) * 100 : 0, cor: 'var(--yel)' },
-    { k: 'Gols/rodada', v: n ? fmt1((st?.gols ?? 0) / n) : '—', pct: n ? Math.min(100, ((st?.gols ?? 0) / n / 3) * 100) : 0, cor: 'var(--yel)' },
-    { k: 'Assist./rodada', v: n ? fmt1((st?.assist ?? 0) / n) : '—', pct: n ? Math.min(100, ((st?.assist ?? 0) / n / 3) * 100) : 0, cor: 'var(--yel)' },
+    { k: 'Vitórias', v: jogos ? `${Math.round((st!.v / jogos) * 100)}%` : '—', pct: jogos ? (st!.v / jogos) * 100 : 0, cor: 'var(--yel)' },
+    { k: 'Gols/rod.', v: n ? fmt1((st?.gols ?? 0) / n) : '—', pct: n ? Math.min(100, ((st?.gols ?? 0) / n / 3) * 100) : 0, cor: 'var(--yel)' },
+    { k: 'Assist./rod.', v: n ? fmt1((st?.assist ?? 0) / n) : '—', pct: n ? Math.min(100, ((st?.assist ?? 0) / n / 3) * 100) : 0, cor: 'var(--yel)' },
     { k: 'Presença', v: encerradasTemp ? `${presenca}%` : '—', pct: presenca, cor: 'var(--org)' },
   ]
 
   return (
-    <main className="screen" style={{ gap: 20 }}>
+    <main className="screen" style={{ gap: 22 }}>
       <div className="between">
         {!souEu ? (
           <Link href="/ranking" className="icon-btn" aria-label="Voltar">
@@ -212,63 +255,113 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
 
       {souEu && <BotaoEditarPerfil perfil={jogador} />}
 
-      <div className="grid-2">
-        <div className="tile trofeu dest">
-          <div className="topo"><span className="lbl">Gols</span><span className="x"><small>×</small>{st?.gols ?? 0}</span></div>
-          <span className="rod">{n ? `${fmt1((st?.gols ?? 0) / n)} por rodada` : 'sem rodadas ainda'}</span>
-        </div>
-        <Link href="/ranking" className="tile trofeu">
-          <div className="topo"><span className="lbl">Ranking</span><span className="x org">{pos >= 0 ? `${pos + 1}º` : '—'}</span></div>
-          <span className="rod">{lider && st && lider.jogador_id !== alvoId ? `${lider.pts - st.pts} pts do líder` : pos === 0 ? 'líder da temporada' : `${st?.pts ?? 0} pontos`}</span>
+      {/* Destaques: posição no ranking e títulos de craque */}
+      <section className="pf-destaques">
+        <Link href="/ranking" className={`pf-dest toque${pos === 0 ? ' topo' : ''}`}>
+          <span className="pf-dest-k">
+            <IconTrofeu size={14} />
+            Ranking
+            <span className="pf-dest-seta"><IconSeta size={14} /></span>
+          </span>
+          <span className="pf-dest-num">
+            {pos >= 0 ? pos + 1 : '—'}
+            {pos >= 0 && <sup>º</sup>}
+          </span>
+          {lista.length > 0 && <span className="pf-dest-meta">entre {lista.length} jogadores</span>}
+          <span className="pf-dest-sub">
+            {pos === 0 ? 'Líder da temporada' : lider && st ? `${lider.pts - st.pts} pts atrás do líder` : 'Sem pontos ainda'}
+          </span>
         </Link>
-        <div className="tile trofeu">
-          <div className="topo"><span className="lbl">Assis&shy;tências</span><span className="x"><small>×</small>{st?.assist ?? 0}</span></div>
-          <span className="rod">{n ? `${fmt1((st?.assist ?? 0) / n)} por rodada` : 'sem rodadas ainda'}</span>
+        <div className={`pf-dest ouro${(titulos?.length ?? 0) ? '' : ' apagado'}`}>
+          <span className="pf-dest-k">
+            <Coroa size={14} />
+            Craque
+          </span>
+          <span className="pf-dest-num">
+            {(titulos?.length ?? 0)}
+            <small>{(titulos?.length ?? 0) === 1 ? 'vez' : 'vezes'}</small>
+          </span>
+          <span className="pf-coroas" aria-hidden="true">
+            {Array.from({ length: Math.min(8, Math.max(3, (titulos?.length ?? 0))) }, (_, i) => (
+              <span key={i} className={i < (titulos?.length ?? 0) ? 'on' : ''}>
+                <Coroa size={14} />
+              </span>
+            ))}
+          </span>
+          <span className="pf-dest-sub">{titulos?.[0] ? `Último título: rodada ${titulos[0].numero}` : 'O primeiro vem aí'}</span>
         </div>
-        <div className="tile trofeu">
-          <div className="topo"><span className="lbl">Craque da<br />rodada</span><span className="x yel"><small>×</small>{titulos?.length ?? 0}</span></div>
-          <span className="rod">{titulos?.[0] ? `último: R${titulos[0].numero}` : 'ainda não'}</span>
-        </div>
-      </div>
+      </section>
 
-      <div className="card col gap-12">
-        <div className="between">
-          <div className="col gap-4">
-            <span className="kicker">Nível da carta</span>
-            <span className="h2" style={{ fontSize: 22 }}>{proxNivel ? `Faltam ${proxNivel.alvo - ovr} para ${proxNivel.nome.toLowerCase()}` : 'Ouro · mantenha a média'}</span>
-          </div>
-          <span className="cond" style={{ fontSize: 32, fontWeight: 900 }}>{ovr}</span>
-        </div>
-        <div className="barra listrada" style={{ height: 12 }}>
-          <div style={{ width: `${Math.min(100, Math.round(((ovr - 40) / (99 - 40)) * 100))}%` }} />
-        </div>
-        <div className="between small bold" style={{ color: 'var(--dim)', letterSpacing: 0.5 }}>
-          <span className={nivel === 'bronze' ? 'yel' : ''}>BRONZE</span>
-          <span className={nivel === 'prata' ? 'yel' : ''}>PRATA 75</span>
-          <span className={nivel === 'ouro' ? 'yel' : ''}>OURO 83</span>
-        </div>
-      </div>
-
-      <div className="card col gap-10">
+      {/* Números da temporada, cada um com seu ícone */}
+      <section className="card pf-temporada">
         <div className="between">
           <h2 className="h2">Na temporada</h2>
-          <span className="small mut">{jogos} {jogos === 1 ? 'jogo' : 'jogos'} com time registrado</span>
+          <span className="small mut">
+            {jogos} {jogos === 1 ? 'jogo' : 'jogos'} · {n} {n === 1 ? 'rodada' : 'rodadas'}
+          </span>
         </div>
-        <div className="grid-4 center">
+        <div className="pf-nums">
           {[
-            ['Gols', st?.gols ?? 0, 'yel'],
-            ['Assist.', st?.assist ?? 0, 'yel'],
-            ['Vitórias', st?.v ?? 0, ''],
-            ['Derrotas', st?.d ?? 0, 'mut'],
-          ].map(([k, v, c]) => (
-            <div key={k as string} className="col" style={{ background: 'var(--bg)', borderRadius: 14, padding: '10px 0', border: '1px solid var(--line2)' }}>
-              <span className={`cond ${c}`} style={{ fontSize: 30 }}>{v}</span>
-              <span className="small mut">{k}</span>
+            { ic: <IconBola size={18} />, v: st?.gols ?? 0, k: 'Gols', sub: n ? `${fmt1((st?.gols ?? 0) / n)}/rodada` : '—', cor: 'yel' },
+            { ic: <IconAssist size={18} />, v: st?.assist ?? 0, k: 'Assist.', sub: n ? `${fmt1((st?.assist ?? 0) / n)}/rodada` : '—', cor: 'yel' },
+            { ic: <IconRaio size={18} />, v: (st?.gols ?? 0) + (st?.assist ?? 0), k: 'Particip.', sub: 'gols + assist.', cor: '' },
+          ].map((x) => (
+            <div key={x.k}>
+              <span className={`ic ${x.cor}`}>{x.ic}</span>
+              <b className={x.cor}>{x.v}</b>
+              <span className="k">{x.k}</span>
+              <span className="sub">{x.sub}</span>
             </div>
           ))}
         </div>
-        <span className="small mut">Participação em gols: <b style={{ color: 'var(--txt)' }}>{(st?.gols ?? 0) + (st?.assist ?? 0)}</b> (gols + assistências)</span>
-      </div>
+        {/* Vitórias, empates e derrotas numa barra só */}
+        <div className="pf-ved">
+          <div className="pf-ved-barra" aria-hidden="true">
+            {jogos === 0 && <span style={{ flex: 1, background: 'var(--line)' }} />}
+            <span style={{ flex: st?.v ?? 0, background: 'var(--ok)' }} />
+            <span style={{ flex: st?.e ?? 0, background: 'var(--dim)' }} />
+            <span style={{ flex: st?.d ?? 0, background: 'var(--red)' }} />
+          </div>
+          <div className="pf-ved-leg">
+            <span>
+              <span className="ic" style={{ color: 'var(--ok)' }}><IconTrofeu size={15} /></span>
+              <b>{st?.v ?? 0}</b> {st?.v === 1 ? 'vitória' : 'vitórias'}
+            </span>
+            <span>
+              <span className="ic mut"><IconIgual size={15} /></span>
+              <b>{st?.e ?? 0}</b> {st?.e === 1 ? 'empate' : 'empates'}
+            </span>
+            <span>
+              <span className="ic" style={{ color: 'var(--red)' }}><IconQueda size={15} /></span>
+              <b>{st?.d ?? 0}</b> {st?.d === 1 ? 'derrota' : 'derrotas'}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* Nível da carta: trilho com os três metais e a marca de onde está */}
+      <section className="card pf-nivel">
+        <div className="between" style={{ alignItems: 'flex-start' }}>
+          <div className="col gap-4">
+            <span className="kicker">Nível da carta</span>
+            <span className="h2" style={{ fontSize: 22 }}>
+              {proxNivel ? `Faltam ${proxNivel.alvo - ovr} para ${proxNivel.nome.toLowerCase()}` : 'Ouro · mantenha a média'}
+            </span>
+          </div>
+          <span className={`pf-ovr ${nivel}`}>{ovr}</span>
+        </div>
+        <div className="pf-trilho">
+          <span className="pf-seg bronze" style={{ flex: 75 - 40 }} />
+          <span className="pf-seg prata" style={{ flex: 83 - 75 }} />
+          <span className="pf-seg ouro" style={{ flex: 99 - 83 }} />
+          <span className="marca" style={{ left: `${Math.max(0, Math.min(100, ((ovr - 40) / (99 - 40)) * 100))}%` }} />
+        </div>
+        <div className="pf-trilho-leg">
+          <span className={nivel === 'bronze' ? 'on' : ''} style={{ flex: 35 }}>Bronze</span>
+          <span className={nivel === 'prata' ? 'on' : ''} style={{ flex: 8 }}>Prata 75</span>
+          <span className={nivel === 'ouro' ? 'on' : ''} style={{ flex: 16, textAlign: 'right' }}>Ouro 83</span>
+        </div>
+      </section>
 
       <Desempenho
         labels={ultimas.map((r) => `R${r.numero}`)}
@@ -279,32 +372,25 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
         }}
       />
 
-      <div className="grid-2">
-        {barras.map((b) => (
-          <div key={b.k} className="card flat tight col gap-8" style={{ padding: '12px 14px' }}>
-            <div className="between">
-              <span className="s13 mut">{b.k}</span>
-              <span className="bold">{b.v}</span>
-            </div>
-            <div className="barra fina">
-              <div style={{ width: `${b.pct}%`, background: b.cor }} />
-            </div>
-          </div>
-        ))}
-      </div>
+      {/* Ritmo em anéis */}
+      <section className="card pf-ritmo">
+        <h2 className="h2" style={{ fontSize: 20 }}>Ritmo</h2>
+        <div className="pf-aneis">
+          {barras.map((b) => (
+            <Anel key={b.k} pct={b.pct} cor={b.cor} valor={b.v} rotulo={b.k} />
+          ))}
+        </div>
+      </section>
 
       <section className="col gap-10">
         <h2 className="h2">Últimos lances</h2>
         {lances.length === 0 && <div className="vazio">Nenhum lance registrado ainda.</div>}
         {lances.slice(0, 6).map((l) => (
           <div key={l.chave} className="item">
-            <div
-              className="cond"
-              style={{ width: 40, height: 40, borderRadius: 12, background: l.bg, color: l.fg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, flexShrink: 0 }}
-            >
-              {l.sigla}
-            </div>
-            <div className="col flex-1">
+            <span className="pf-lance-ic" style={{ background: l.bg, color: l.fg }}>
+              {ICONE_LANCE[l.sigla] ?? <b>{l.sigla}</b>}
+            </span>
+            <div className="col flex-1" style={{ minWidth: 0 }}>
               <span className="bold ellipsis" style={{ fontSize: 14 }}>{l.titulo}</span>
               <span className="small mut">{l.sub}</span>
             </div>

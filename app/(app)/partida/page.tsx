@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import Avatar from '@/components/Avatar'
 import { Coroa } from '@/components/Carta'
-import { IconMais, IconSeta } from '@/components/icons'
+import { IconLocal, IconMais, IconRelogio, IconSeta } from '@/components/icons'
 import { getConfig, getContexto, temporadaAtual } from '@/lib/dados'
 import { corHex, ddmm, diaSemana, hhmm, isAdmin, nomeExibicao, type Perfil } from '@/lib/util'
 import CardAoVivo from './CardAoVivo'
@@ -71,27 +71,18 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
     vitorias[cor] = (vitorias[cor] ?? 0) + 1
   }
 
+  const livres = Math.max(0, config.vagas - confirmadosIds.length)
+
   return (
-    <main className="screen">
-      <div className="between" style={{ alignItems: 'flex-end' }}>
-        <div className="col">
-          <h1 className="title">JOGOS</h1>
-          {rodada && (
-            <span className="s13 mut">
-              Rodada {rodada.numero} · {diaSemana(rodada.data)} {ddmm(rodada.data)} · {hhmm(rodada.horario)}
-            </span>
-          )}
-        </div>
-        {rodada && (
-          <span className={`badge ${rodada.status === 'em_andamento' ? 'org' : rodada.status === 'agendada' ? 'yel' : ''}`}>
-            {rodada.status === 'em_andamento' ? 'EM ANDAMENTO' : rodada.status === 'agendada' ? 'AGENDADA' : 'ENCERRADA'}
-          </span>
-        )}
-      </div>
+    <main className="screen" style={{ gap: 22 }}>
+      <header className="between" style={{ alignItems: 'flex-end' }}>
+        <h1 className="title">JOGOS</h1>
+        <span className="small mut">Temporada {rodada?.temporada ?? temporada}</span>
+      </header>
 
       {/* Rodadas a um toque: a de hoje primeiro, as passadas em seguida */}
       {rodadas.length > 1 && (
-        <nav className="trilho" aria-label="Rodadas">
+        <nav className="trilho" aria-label="Rodadas" style={{ marginTop: -10 }}>
           {rodadas.map((r) => {
             const on = r.id === rodada?.id
             return (
@@ -115,7 +106,7 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
         </nav>
       )}
 
-      {/* Ações do capitão/presidente */}
+      {/* Sem rodada aberta: o capitão começa uma hoje */}
       {admin && !aberta && (
         <section className="card col gap-10" style={{ borderColor: 'var(--yel-line)' }}>
           <span className="bold">Dia de jogo?</span>
@@ -123,9 +114,60 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
           <IniciarRodada agendadaId={null} proximoNumero={proximoNumero} temporada={temporada} horario={config.horario_padrao} local={config.local_padrao} />
         </section>
       )}
-      {admin && aberta && aberta.id === rodada?.id && aberta.status === 'agendada' && (
-        <IniciarRodada agendadaId={aberta.id} numeroAgendada={aberta.numero} quando={`${diaSemana(aberta.data)} ${ddmm(aberta.data)} às ${hhmm(aberta.horario)}`} proximoNumero={proximoNumero} temporada={temporada} horario={config.horario_padrao} local={config.local_padrao} />
+
+      {/* A rodada: quando, onde, quantos vão e a ação do capitão */}
+      {rodada && rodada.status !== 'encerrada' && (
+        <section className="card jg-rodada">
+          <div className="between">
+            <span className="pill">Rodada {rodada.numero}</span>
+            {rodada.status === 'em_andamento' ? (
+              <span className="badge org row" style={{ gap: 6 }}>
+                <span className="ao-vivo-dot" />
+                Em andamento
+              </span>
+            ) : (
+              <span className="badge yel">Agendada</span>
+            )}
+          </div>
+          <div className="col" style={{ gap: 10 }}>
+            <span className="jg-data">
+              {diaSemana(rodada.data)} · {ddmm(rodada.data)}
+            </span>
+            <div className="info-chips jg-chips">
+              <span>
+                <IconRelogio /> {hhmm(rodada.horario)}
+              </span>
+              {rodada.local && (
+                <span>
+                  <IconLocal /> {rodada.local}
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="jg-lotacao">
+            <div className="between" style={{ alignItems: 'flex-end' }}>
+              <span className="s13 mut">
+                <b style={{ color: 'var(--txt)' }}>
+                  {confirmadosIds.length} {confirmadosIds.length === 1 ? 'confirmado' : 'confirmados'}
+                </b>
+                {' · '}
+                {livres === 0 ? 'lotado' : `${livres} ${livres === 1 ? 'vaga livre' : 'vagas livres'}`}
+              </span>
+              <span className="cond" style={{ fontSize: 26, lineHeight: 1 }}>
+                {confirmadosIds.length}
+                <span className="mut" style={{ fontSize: 16 }}>/{config.vagas}</span>
+              </span>
+            </div>
+            <div className="barra" style={{ height: 8 }}>
+              <div style={{ width: `${Math.min(100, (confirmadosIds.length / Math.max(1, config.vagas)) * 100)}%` }} />
+            </div>
+          </div>
+          {admin && aberta && aberta.id === rodada.id && aberta.status === 'agendada' && (
+            <IniciarRodada agendadaId={aberta.id} numeroAgendada={aberta.numero} quando={`${diaSemana(aberta.data)} ${ddmm(aberta.data)} às ${hhmm(aberta.horario)}`} proximoNumero={proximoNumero} temporada={temporada} horario={config.horario_padrao} local={config.local_padrao} />
+          )}
+        </section>
       )}
+
       {admin && rodada?.status === 'em_andamento' && !aoVivo && (
         <Link href="/partida/nova" className="btn org full" style={{ height: 56, fontSize: 16 }}>
           <IconMais size={20} /> Registrar jogo {encerradas.length + 1}
@@ -183,24 +225,32 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
         </div>
       )}
 
-      {rodada ? (
+      {/* Jogos: só aparecem quando existem */}
+      {rodada && encerradas.length > 0 && (
         <section className="col gap-8">
-          <h2 className="h2">JOGOS DA RODADA ({encerradas.length})</h2>
-          {encerradas.length === 0 && <div className="vazio">Nenhum jogo encerrado ainda.</div>}
-          {admin && encerradas.length > 0 && <span className="small mut">Alguém contestou um lance? Toque no jogo e em Editar lances.</span>}
+          <div className="between">
+            <h2 className="h2">{rodada.status === 'em_andamento' ? 'Jogos de hoje' : 'Jogos da rodada'}</h2>
+            <span className="small mut">
+              {encerradas.length} {encerradas.length === 1 ? 'encerrado' : 'encerrados'}
+            </span>
+          </div>
           {encerradas.map((p) => {
             const venceu = p.conferir ? null : p.gols_a > p.gols_b ? 'A' : p.gols_b > p.gols_a ? 'B' : null
             return (
-              <Link key={p.id} href={`/partida/${p.id}`} className="item">
-                <span className="small mut" style={{ width: 46 }}>Jogo {p.numero}</span>
-                <span className="row flex-1" style={{ gap: 8, justifyContent: 'center' }}>
-                  <span style={{ width: 10, height: 10, borderRadius: 5, background: corHex(p.cor_a), boxShadow: '0 0 0 1px var(--dim)' }} />
-                  <span className={venceu === 'A' ? 'bold yel' : 'bold'}>{p.cor_a}</span>
-                  <span className="cond" style={{ fontSize: 22 }}>{p.gols_a} × {p.gols_b}</span>
-                  <span className={venceu === 'B' ? 'bold yel' : 'bold'}>{p.cor_b}</span>
-                  <span style={{ width: 10, height: 10, borderRadius: 5, background: corHex(p.cor_b), boxShadow: '0 0 0 1px var(--dim)' }} />
+              <Link key={p.id} href={`/partida/${p.id}`} className="item jg-jogo toque">
+                <span className="jg-n">J{p.numero}</span>
+                <span className={`jg-lado${venceu === 'A' ? ' ganhou' : ''}`}>
+                  <span className="jg-cor" style={{ background: corHex(p.cor_a) }} />
+                  <span className="ellipsis">{p.cor_a}</span>
                 </span>
-                {p.conferir ? <span className="badge org">conferir</span> : <span className="mut"><IconSeta size={16} /></span>}
+                <span className="cond jg-gols">
+                  {p.gols_a} × {p.gols_b}
+                </span>
+                <span className={`jg-lado dir${venceu === 'B' ? ' ganhou' : ''}`}>
+                  <span className="ellipsis">{p.cor_b}</span>
+                  <span className="jg-cor" style={{ background: corHex(p.cor_b) }} />
+                </span>
+                {p.conferir && <span className="badge org">conferir</span>}
               </Link>
             )
           })}
@@ -209,41 +259,47 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
               Vitórias: {Object.entries(vitorias).map(([c, n]) => `${c} ${n}`).join(' · ')}
             </span>
           )}
+          {admin && <span className="small mut center">Alguém contestou um lance? Toque no jogo e em Editar lances.</span>}
         </section>
-      ) : (
-        !admin && <div className="vazio">Nenhuma rodada ainda.</div>
       )}
+      {rodada?.status === 'encerrada' && encerradas.length === 0 && <div className="vazio">Nenhum jogo registrado nesta rodada.</div>}
+      {!rodada && !admin && <div className="vazio">Nenhuma rodada ainda.</div>}
 
       {admin && rodada && rodada.status !== 'em_andamento' && podeReabrir && (
-        <RodadaControles
-          rodadaId={rodada.id}
-          numero={rodada.numero}
-          status={rodada.status === 'em_andamento' ? 'em_andamento' : 'encerrada'}
-          temAoVivo={!!aoVivo}
-          jogos={lista.length}
-        />
+        <RodadaControles rodadaId={rodada.id} numero={rodada.numero} status="encerrada" temAoVivo={!!aoVivo} jogos={lista.length} />
       )}
 
+      {/* Quem vai: com foto, na ordem de confirmação */}
       {rodada && rodada.status !== 'encerrada' && (
-        <section className="col gap-8">
-          <h2 className="h2">CONFIRMADOS ({confirmadosIds.length})</h2>
-          {confirmadosIds.length === 0 ? (
-            <div className="vazio">Ninguém confirmou ainda.</div>
-          ) : (
-            <div className="chips">
-              {confirmadosIds.map((id, i) => {
-                const j = jogadores.find((x) => x.id === id)
-                return (
-                  <span key={id} className="chip" style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--txt)' }}>
-                    {i + 1}. {j ? nomeExibicao(j) : '—'}
+        <section className="col gap-10">
+          <div className="between">
+            <h2 className="h2">Quem vai</h2>
+            {confirmadosIds.length > 0 && <span className="small mut">ordem de confirmação</span>}
+          </div>
+          {confirmadosIds.length === 0 && <span className="s13 mut">Ninguém confirmou ainda. Seja o primeiro no Início.</span>}
+          <div className="jg-grade">
+            {confirmadosIds.map((id, i) => {
+              const j = jogadores.find((x) => x.id === id)
+              const nome = j ? nomeExibicao(j) : '—'
+              return (
+                <div key={id} className="jg-pessoa">
+                  <span className="jg-foto">
+                    <Avatar id={j?.avatar ?? null} nome={nome} size={52} />
+                    <span className="jg-ordem">{i + 1}</span>
                   </span>
-                )
-              })}
-            </div>
-          )}
+                  <span className="ellipsis">{nome}</span>
+                </div>
+              )
+            })}
+            {livres > 0 && (
+              <div className="jg-pessoa vaga">
+                <span className="jg-foto vazia">+{livres}</span>
+                <span>{livres === 1 ? 'vaga' : 'vagas'}</span>
+              </div>
+            )}
+          </div>
         </section>
       )}
-
     </main>
   )
 }
