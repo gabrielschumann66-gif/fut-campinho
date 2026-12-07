@@ -158,7 +158,7 @@ export default function ConfigurarGrupo({
         .eq('id', 1)
       if (error) throw error
 
-      // Cargos: primeiro tira quem saiu, depois nomeia (o limite de 2 capitães vale a cada passo)
+      // Cargos: primeiro tira quem saiu, depois nomeia (o limite de 3 capitães vale a cada passo)
       const sai = outros.filter(
         (j) => (j.papel === 'capitao' && !capitaes.includes(j.id)) || (j.papel === 'financeiro' && !financeiros.includes(j.id)),
       )
@@ -416,7 +416,7 @@ export default function ConfigurarGrupo({
                 '6 · Cargos',
                 'CAPITÃES E FINANCEIRO',
                 <>
-                  O grupo tem <b>1 presidente</b> (você) e até <b>2 capitães</b>, que registram os jogos. O financeiro marca as mensalidades. Todo mundo
+                  O grupo tem <b>1 presidente</b> (você) e até <b>3 capitães</b>, que registram os jogos. O financeiro marca as mensalidades. Todo mundo
                   entra como jogador.
                 </>,
               )}
@@ -426,7 +426,7 @@ export default function ConfigurarGrupo({
                 <>
                   <input className="input" placeholder="Buscar jogador" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar jogador" />
                   <div className="col gap-6">
-                    <span className="s13 mut bold">Capitães ({capitaes.length}/2)</span>
+                    <span className="s13 mut bold">Capitães ({capitaes.length}/3)</span>
                     <div className="chips">
                       {filtrados.map((j) => {
                         const on = capitaes.includes(j.id)
@@ -435,7 +435,7 @@ export default function ConfigurarGrupo({
                             key={j.id}
                             className={`chip${on ? ' on' : ''}`}
                             aria-pressed={on}
-                            disabled={!on && capitaes.length >= 2}
+                            disabled={!on && capitaes.length >= 3}
                             onClick={() => {
                               alternar(capitaes, setCapitaes, j.id, 2)
                               setFinanceiros((f) => f.filter((x) => x !== j.id))

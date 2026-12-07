@@ -467,7 +467,7 @@ export default function AdminView({
                   <div className="chips">
                     {(['jogador', 'capitao', 'financeiro'] as Papel[]).map((p) => {
                       const eraCapitao = editado?.papel === 'capitao'
-                      const semVaga = p === 'capitao' && !eraCapitao && nCapitaes >= 2
+                      const semVaga = p === 'capitao' && !eraCapitao && nCapitaes >= 3
                       const bloqueado = (p === 'capitao' || eraCapitao) && !souPresidente
                       return (
                         <button
@@ -484,7 +484,7 @@ export default function AdminView({
                     })}
                   </div>
                   <span className="small mut">
-                    {nCapitaes}/2 capitães.{souPresidente ? '' : ' Só o presidente nomeia ou tira capitães.'}
+                    {nCapitaes}/3 capitães.{souPresidente ? '' : ' Só o presidente nomeia ou tira capitães.'}
                   </span>
                 </>
               )}

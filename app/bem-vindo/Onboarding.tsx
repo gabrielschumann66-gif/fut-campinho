@@ -65,7 +65,7 @@ const PODERES: Record<Exclude<Papel, 'jogador'>, { titulo: string; itens: string
     titulo: 'Você manda no grupo',
     itens: [
       'Muda nome, escudo, coletes e a cor da arte do craque',
-      'Nomeia até 2 capitães e o financeiro',
+      'Nomeia até 3 capitães e o financeiro',
       'Cadastra jogadores e manda o convite pelo WhatsApp',
       'Registra jogos e marca mensalidades, como capitão e financeiro',
     ],

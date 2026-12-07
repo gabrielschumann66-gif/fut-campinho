@@ -1,6 +1,6 @@
 // Fut Campinho — envia os avisos no celular (Web Push).
 // Chamado pelo banco (pg_net) com o cabeçalho x-push-segredo. As chaves ficam em privado.push_config.
-// tipo: 'inicio' (chegou a hora da rodada) · 'fim' (rodada finalizada) · 'teste' (só para quem pediu)
+// tipo: 'inicio' (chegou a hora da rodada) · 'fim' (rodada finalizada) · 'confirmar' (lembrete para quem não confirmou) · 'teste' (só para quem pediu)
 import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -28,6 +28,9 @@ function montar(tipo: string, n: number | null, local: string, grupo: string): A
     ])
     return { ...a, url: '/craque' }
   }
+  if (tipo === 'confirmar') {
+    return { titulo: `⏰ ${R.toUpperCase()} É HOJE, 19H!`, corpo: 'Confirme sua presença no app ou no Grupo. Bora fechar os times! ⚽', url: '/' }
+  }
   return { titulo: '📡 TESTANDO, TESTANDO!', corpo: `Se você leu isso, os avisos do ${grupo} estão funcionando. Pode voltar pra resenha.`, url: '/' }
 }
 
@@ -40,6 +43,8 @@ Deno.serve(async (req) => {
 
   const { tipo, rodada_id, perfil_id } = (await req.json().catch(() => ({}))) as { tipo?: string; rodada_id?: number | null; perfil_id?: string | null }
   if (!tipo) return new Response('sem tipo', { status: 400 })
+  // O lembrete é sempre individual: nunca vai para todo mundo de uma vez
+  if (tipo === 'confirmar' && !perfil_id) return new Response('lembrete sem jogador', { status: 400 })
 
   webpush.setVapidDetails('https://futcampinho.com.br', cfg.vapid_publica, cfg.vapid_privada)
 
