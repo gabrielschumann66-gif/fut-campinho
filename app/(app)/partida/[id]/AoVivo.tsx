@@ -26,19 +26,26 @@ type Partida = {
 }
 type Jogador = { id: string; lado: Lado; nome: string; avatar?: string | null; posicao?: string | null; vaga?: number | null; saiu?: boolean }
 type Gol = { id: number; lado: Lado; autorId: string; assistId: string | null; minuto: number }
-type Defesa = { id: number; lado: Lado; jogadorId: string; minuto: number; tipo: 'acao' | 'goleiro' }
+type Defesa = { id: number; lado: Lado; jogadorId: string; minuto: number; tipo: 'acao' | 'goleiro' | 'trave' }
 type Infracao = { id: number; lado: Lado; jogadorId: string; tipo: 'sebo' | 'mao'; minuto: number }
-type Acao = 'gol' | 'assist' | 'defesa' | 'goleiro' | 'sebo' | 'mao'
+type Acao = 'gol' | 'assist' | 'defesa' | 'goleiro' | 'trave' | 'sebo' | 'mao'
 
 const ACOES: { id: Acao; rotulo: string; pts: number }[] = [
   { id: 'gol', rotulo: 'Gol', pts: PONTOS.gol },
   { id: 'assist', rotulo: 'Assist.', pts: PONTOS.assist },
   { id: 'defesa', rotulo: 'Defesa', pts: PONTOS.defesa },
   { id: 'goleiro', rotulo: 'Goleiro', pts: PONTOS.goleiro },
+  { id: 'trave', rotulo: 'Bola na trave', pts: PONTOS.trave },
   { id: 'sebo', rotulo: 'Sebo', pts: PONTOS.sebo },
   { id: 'mao', rotulo: 'Mão proposital', pts: PONTOS.mao },
 ]
 const INFRACAO_NOME = { sebo: 'Ação de sebo', mao: 'Mão proposital' } as const
+/** Nome e pontos de cada lance guardado na tabela de defesas */
+const DEFESA_INFO = {
+  acao: { nome: 'Ação de defesa', pts: PONTOS.defesa },
+  goleiro: { nome: 'Defesa de goleiro', pts: PONTOS.goleiro },
+  trave: { nome: 'Bola na trave', pts: PONTOS.trave },
+} as const
 const sinal = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
 
 const mmss = (ms: number) => {
@@ -204,15 +211,15 @@ export default function AoVivo({
 
   // Números de cada jogador neste jogo (sem vitória/empate, que só contam no fim)
   const numeros: Record<string, NumerosJogo> = {}
-  const n = (id: string) => (numeros[id] ??= { g: 0, a: 0, d: 0, dg: 0, s: 0, m: 0, pts: 0 })
+  const n = (id: string) => (numeros[id] ??= { g: 0, a: 0, d: 0, dg: 0, t: 0, s: 0, m: 0, pts: 0 })
   for (const g of gols) {
     n(g.autorId).g++
     if (g.assistId) n(g.assistId).a++
   }
-  for (const d of defesas) d.tipo === 'goleiro' ? n(d.jogadorId).dg++ : n(d.jogadorId).d++
+  for (const d of defesas) d.tipo === 'goleiro' ? n(d.jogadorId).dg++ : d.tipo === 'trave' ? n(d.jogadorId).t++ : n(d.jogadorId).d++
   for (const x of infracoes) x.tipo === 'sebo' ? n(x.jogadorId).s++ : n(x.jogadorId).m++
   for (const v of Object.values(numeros))
-    v.pts = v.g * PONTOS.gol + v.a * PONTOS.assist + v.d * PONTOS.defesa + v.dg * PONTOS.goleiro + v.s * PONTOS.sebo + v.m * PONTOS.mao
+    v.pts = v.g * PONTOS.gol + v.a * PONTOS.assist + v.d * PONTOS.defesa + v.dg * PONTOS.goleiro + v.t * PONTOS.trave + v.s * PONTOS.sebo + v.m * PONTOS.mao
 
   async function rodar(fn: () => PromiseLike<{ error: unknown }>) {
     setOcupado(true)
@@ -253,8 +260,8 @@ export default function AoVivo({
     const minuto = lancar || !aoVivo ? 1 : Math.max(1, Math.ceil(decorrido / 60000))
     const supabase = createClient()
     const ok =
-      acao === 'defesa' || acao === 'goleiro'
-        ? await rodar(() => supabase.from('defesas').insert({ partida_id: partida.id, lado: j.lado, jogador_id: j.id, minuto, tipo: acao === 'goleiro' ? 'goleiro' : 'acao' }))
+      acao === 'defesa' || acao === 'goleiro' || acao === 'trave'
+        ? await rodar(() => supabase.from('defesas').insert({ partida_id: partida.id, lado: j.lado, jogador_id: j.id, minuto, tipo: acao === 'defesa' ? 'acao' : acao }))
         : await rodar(() => supabase.from('infracoes').insert({ partida_id: partida.id, lado: j.lado, jogador_id: j.id, tipo: acao, minuto }))
     const info = ACOES.find((x) => x.id === acao)!
     if (ok) setAviso(`${info.rotulo} · ${j.nome} (${sinal(info.pts)})`)
@@ -307,7 +314,7 @@ export default function AoVivo({
   }
 
   async function apagarDefesa(d: Defesa) {
-    if (!(await confirmar(`Apagar a ${d.tipo === 'goleiro' ? 'defesa de goleiro' : 'ação de defesa'} de ${nome(d.jogadorId)}?`))) return
+    if (!(await confirmar(`Apagar ${DEFESA_INFO[d.tipo].nome.toLowerCase()} de ${nome(d.jogadorId)}?`))) return
     await rodar(() => createClient().from('defesas').delete().eq('id', d.id))
   }
 
@@ -571,18 +578,18 @@ ${resultado[0].toUpperCase() + resultado.slice(1)}.`, { acao: lancar ? 'Salvar j
 
       {defesas.length > 0 && (
         <section className="col gap-8">
-          <h2 className="h2" style={{ fontSize: 18 }}>DEFESAS</h2>
+          <h2 className="h2" style={{ fontSize: 18 }}>DEFESAS E TRAVES</h2>
           {defesas.map((d) => (
             <div key={d.id} className="item">
               <span style={{ width: 10, height: 10, borderRadius: 5, background: corHex(cor(d.lado)), boxShadow: '0 0 0 1px #4A4A45', flexShrink: 0 }} />
               <div className="col flex-1" style={{ minWidth: 0 }}>
                 <span className="bold ellipsis" style={{ fontSize: 14 }}>
-                  {d.tipo === 'goleiro' ? 'Defesa de goleiro' : 'Ação de defesa'} · {nome(d.jogadorId)}
+                  {DEFESA_INFO[d.tipo].nome} · {nome(d.jogadorId)}
                 </span>
-                <span className="small mut ellipsis">{cor(d.lado)} · +{d.tipo === 'goleiro' ? PONTOS.goleiro : PONTOS.defesa} pts</span>
+                <span className="small mut ellipsis">{cor(d.lado)} · +{DEFESA_INFO[d.tipo].pts} pts</span>
               </div>
               {editavel && (
-                <button className="icon-btn" style={{ width: 36, height: 36 }} aria-label={`Apagar defesa de ${nome(d.jogadorId)}`} onClick={() => apagarDefesa(d)} disabled={ocupado}>
+                <button className="icon-btn" style={{ width: 36, height: 36 }} aria-label={`Apagar ${DEFESA_INFO[d.tipo].nome.toLowerCase()} de ${nome(d.jogadorId)}`} onClick={() => apagarDefesa(d)} disabled={ocupado}>
                   <IconLixo />
                 </button>
               )}
@@ -684,8 +691,11 @@ ${resultado[0].toUpperCase() + resultado.slice(1)}.`, { acao: lancar ? 'Salvar j
                 {editavel && (
                   <div className="ficha-lances">
                     {lance('gol')}
-                    <div className="tres">
+                    <div className="dois">
                       {lance('assist')}
+                      {lance('trave')}
+                    </div>
+                    <div className="dois">
                       {lance('defesa')}
                       {lance('goleiro')}
                     </div>

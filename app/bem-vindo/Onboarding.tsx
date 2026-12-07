@@ -231,7 +231,7 @@ export default function Onboarding({ rever, perfil, grupo, eu, craque, totalJoga
                     assistências). O ranking atualiza a cada jogo registrado.
                   </>
                 ) : (
-                  <>Gol, assistência, vitória, empate e ações de defesa viram pontos. O ranking da temporada atualiza a cada jogo registrado.</>
+                  <>Gol, assistência, vitória, empate, ações de defesa e bola na trave viram pontos. O ranking da temporada atualiza a cada jogo registrado.</>
                 ),
               )}
             </>
@@ -357,7 +357,7 @@ export default function Onboarding({ rever, perfil, grupo, eu, craque, totalJoga
                 'MARQUE OS LANCES',
                 <>
                   No modo <b>Gol</b>, toque em quem marcou e depois em quem deu a assistência. Em <b>Defesa</b>, cada toque registra um
-                  desarme ou interceptação; em <b>Goleiro</b>, uma defesa do goleiro. Em <b>Sebo</b> e <b>Mão</b>, o toque tira pontos de quem cometeu. Errou? Apague o lance na lista. Todo mundo vê o placar na hora.
+                  desarme ou interceptação; em <b>Goleiro</b>, uma defesa do goleiro; em <b>Trave</b>, uma bola na trave. Em <b>Sebo</b> e <b>Mão</b>, o toque tira pontos de quem cometeu. Errou? Apague o lance na lista. Todo mundo vê o placar na hora.
                 </>,
               )}
             </>

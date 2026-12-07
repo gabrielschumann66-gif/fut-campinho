@@ -28,6 +28,7 @@ export type Stats = {
   pts: number
   defesas?: number
   defesas_gol?: number
+  traves?: number
   sebo?: number
   mao?: number
   rodadas?: number
@@ -58,7 +59,7 @@ export const iniciais = (nome: string) =>
 export const primeiroNome = (nome: string) => nome.split(/\s+/)[0] ?? nome
 
 /** Pontuação de cada lance (igual à view v_stats_rodada no banco). */
-export const PONTOS = { vitoria: 4, empate: 2, gol: 8, assist: 5, defesa: 2, goleiro: 2, sebo: -2, mao: -5 } as const
+export const PONTOS = { vitoria: 4, empate: 2, gol: 8, assist: 5, defesa: 2, goleiro: 2, trave: 2, sebo: -2, mao: -5 } as const
 
 /** Faixas da carta do craque pelos pontos na rodada. */
 export const FAIXA_RODADA = { prata: 30, ouro: 60 } as const
@@ -104,13 +105,14 @@ export const hhmm = (t: string) => t.slice(0, 5).replace(':', 'h')
 export const fmt1 = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 export const brl = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
 
-export const pontosDe = (s: Pick<Stats, 'v' | 'e' | 'gols' | 'assist' | 'defesas' | 'defesas_gol' | 'sebo' | 'mao'>) =>
+export const pontosDe = (s: Pick<Stats, 'v' | 'e' | 'gols' | 'assist' | 'defesas' | 'defesas_gol' | 'traves' | 'sebo' | 'mao'>) =>
   s.v * PONTOS.vitoria +
   s.e * PONTOS.empate +
   s.gols * PONTOS.gol +
   s.assist * PONTOS.assist +
   (s.defesas ?? 0) * PONTOS.defesa +
   (s.defesas_gol ?? 0) * PONTOS.goleiro +
+  (s.traves ?? 0) * PONTOS.trave +
   (s.sebo ?? 0) * PONTOS.sebo +
   (s.mao ?? 0) * PONTOS.mao
 

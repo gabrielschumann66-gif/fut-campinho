@@ -6,7 +6,7 @@ import Avatar from '@/components/Avatar'
 import { corHex, primeiroNome } from '@/lib/util'
 
 export type JogadorQuadra = { id: string; lado: 'A' | 'B'; nome: string; avatar?: string | null; posicao?: string | null; vaga?: number | null }
-export type NumerosJogo = { g: number; a: number; d: number; dg: number; s: number; m: number; pts: number }
+export type NumerosJogo = { g: number; a: number; d: number; dg: number; t: number; s: number; m: number; pts: number }
 type Lado = 'A' | 'B'
 type Posicionado = JogadorQuadra & { x: number; y: number; goleiro: boolean }
 

@@ -102,7 +102,7 @@ export default function RankingView({
         </>
       )}
       <span className="small mut center">
-        Gol +{PONTOS.gol} · Assist. +{PONTOS.assist} · Vitória +{PONTOS.vitoria} · Empate +{PONTOS.empate} · Defesa +{PONTOS.defesa} · Def. goleiro +{PONTOS.goleiro} · Sebo {PONTOS.sebo} · Mão {PONTOS.mao}
+        Gol +{PONTOS.gol} · Assist. +{PONTOS.assist} · Vitória +{PONTOS.vitoria} · Empate +{PONTOS.empate} · Defesa +{PONTOS.defesa} · Def. goleiro +{PONTOS.goleiro} · Trave +{PONTOS.trave} · Sebo {PONTOS.sebo} · Mão {PONTOS.mao}
       </span>
     </main>
   )

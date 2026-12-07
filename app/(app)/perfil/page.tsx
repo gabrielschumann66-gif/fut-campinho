@@ -43,6 +43,12 @@ const ICONE_LANCE: Record<string, React.ReactNode> = {
   AST: <IconAssist size={18} />,
   DEF: <IconePosicao pos="ZAG" size={18} />,
   DG: <IconePosicao pos="GOL" size={18} />,
+  TRV: (
+    <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 20V5h16v15" />
+      <circle cx="17" cy="17" r="2.2" />
+    </svg>
+  ),
 }
 
 /** Anel de progresso */
@@ -52,7 +58,7 @@ function Anel({ pct, cor, valor, rotulo }: { pct: number; cor: string; valor: st
   return (
     <div className="pf-anel">
       <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
-        <circle cx="32" cy="32" r={r} fill="none" stroke="var(--line)' strokeWidth='6" />
+        <circle cx="32" cy="32" r={r} fill="none" stroke="var(--line)" strokeWidth="6" />
         {pct > 0 && (
           <circle cx="32" cy="32" r={r} fill="none" stroke={cor} strokeWidth="6" strokeLinecap="round" strokeDasharray={`${(c * Math.min(100, pct)) / 100} ${c}`} transform="rotate(-90 32 32)" />
         )}
@@ -165,10 +171,10 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
       bg: r === 'V' ? '#FD6201' : '#2A2A27', fg: r === 'V' ? '#0B0B0A' : r === 'E' ? '#F5F5F0' : '#A3A39B',
     })
   }
-  for (const d of (defesas ?? []) as unknown as { id: number; partida_id: number; tipo: 'acao' | 'goleiro'; partidas: { numero: number; rodadas: { numero: number } | null } | null }[]) {
+  for (const d of (defesas ?? []) as unknown as { id: number; partida_id: number; tipo: 'acao' | 'goleiro' | 'trave'; partidas: { numero: number; rodadas: { numero: number } | null } | null }[]) {
     lances.push({
-      chave: `d${d.id}`, ordem: d.partida_id * 10 + 1, sigla: d.tipo === 'goleiro' ? 'DG' : 'DEF', titulo: d.tipo === 'goleiro' ? 'Defesa de goleiro' : 'Ação de defesa',
-      sub: d.partidas ? `R${d.partidas.rodadas?.numero ?? '?'} · Jogo ${d.partidas.numero}` : '', pts: `+${d.tipo === 'goleiro' ? PONTOS.goleiro : PONTOS.defesa}`, bg: '#22A355', fg: '#0B0B0A',
+      chave: `d${d.id}`, ordem: d.partida_id * 10 + 1, sigla: d.tipo === 'goleiro' ? 'DG' : d.tipo === 'trave' ? 'TRV' : 'DEF', titulo: d.tipo === 'goleiro' ? 'Defesa de goleiro' : d.tipo === 'trave' ? 'Bola na trave' : 'Ação de defesa',
+      sub: d.partidas ? `R${d.partidas.rodadas?.numero ?? '?'} · Jogo ${d.partidas.numero}` : '', pts: `+${d.tipo === 'goleiro' ? PONTOS.goleiro : d.tipo === 'trave' ? PONTOS.trave : PONTOS.defesa}`, bg: d.tipo === 'trave' ? '#C9CCD1' : '#22A355', fg: '#0B0B0A',
     })
   }
   for (const x of (infracoes ?? []) as unknown as {
