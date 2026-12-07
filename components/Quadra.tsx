@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Avatar from '@/components/Avatar'
 import { corHex, primeiroNome } from '@/lib/util'
@@ -13,59 +13,55 @@ type Posicionado = JogadorQuadra & { x: number; y: number; goleiro: boolean }
 /** Inclinação do piso. Os jogadores giram o mesmo tanto ao contrário para ficarem em pé. */
 const ANGULO = 34
 
-/** Vagas "ímã" de cada metade (y = 0 é o gol): 0 = goleiro, depois 3 fileiras de 3. */
+/**
+ * Desenho fixo de cada metade (y = 0 é o gol): 0 = goleiro, 1 e 2 = dupla de trás (perto da zaga),
+ * 3 e 4 = dupla da frente (perto do meio). Com mais de 5 no time, os outros vão para o centro (5 a 7).
+ */
 export const VAGAS: { x: number; y: number }[] = [
   { x: 50, y: 14 },
-  ...[38, 62, 86].flatMap((y) => [18, 50, 82].map((x) => ({ x, y }))),
+  { x: 18, y: 38 },
+  { x: 82, y: 38 },
+  { x: 18, y: 86 },
+  { x: 82, y: 86 },
+  { x: 50, y: 62 },
+  { x: 50, y: 92 },
+  { x: 50, y: 34 },
 ]
+/** Quanto tempo segurar o dedo no jogador para começar a trocar de lugar */
+const SEGURAR_MS = 400
 
-/** Formação automática: goleiro perto do gol, linha em fileiras de 2 ou 3. */
-function formacao(time: JogadorQuadra[]): Posicionado[] {
-  const gkIdx = time.findIndex((j) => j.posicao === 'GOL')
-  const goleiro = gkIdx >= 0 ? time[gkIdx] : null
-  const linha = time.filter((_, i) => i !== gkIdx)
-  const porFila = linha.length > 4 ? 3 : 2
-  const filas: JogadorQuadra[][] = []
-  for (let i = 0; i < linha.length; i += porFila) filas.push(linha.slice(i, i + porFila))
-  const ys = filas.length <= 1 ? [55] : filas.length === 2 ? [46, 82] : filas.length === 3 ? [38, 62, 86] : filas.map((_, i) => 34 + (i * 54) / (filas.length - 1))
-  const xs = (n: number) => (n === 1 ? [50] : n === 2 ? [30, 70] : n === 3 ? [18, 50, 82] : Array.from({ length: n }, (_, i) => 12 + (i * 76) / (n - 1)))
-  const out: Posicionado[] = []
-  if (goleiro) out.push({ ...goleiro, x: 50, y: 14, goleiro: true })
-  filas.forEach((f, fi) => xs(f.length).forEach((x, i) => out.push({ ...f[i], x, y: ys[fi], goleiro: false })))
-  return out
-}
+/** Ordem de quem vai mais para trás: goleiro, zagueiro, lateral, volante, meia, atacante. */
+const ATRAS: Record<string, number> = { GOL: 0, ZAG: 1, LAT: 2, VOL: 3, MEI: 4, ATA: 5 }
 
-/** Vaga de cada jogador do time. Quem ainda não foi arrastado ganha a vaga livre mais perto da formação automática. */
+/** Vaga de cada jogador do time. Quem não tem vaga salva ganha uma livre pelo desenho e pela posição. */
 function vagasDoTime(time: JogadorQuadra[]): Map<string, number> {
   const mapa = new Map<string, number>()
   const ocupadas = new Set<number>()
-  for (const j of time) if (j.vaga != null && !ocupadas.has(j.vaga)) (mapa.set(j.id, j.vaga), ocupadas.add(j.vaga))
-  for (const p of formacao(time.filter((j) => !mapa.has(j.id)))) {
-    let melhor = -1
-    let dist = Infinity
-    VAGAS.forEach((v, i) => {
-      if (ocupadas.has(i)) return
-      const d = (v.x - p.x) ** 2 + (v.y - p.y) ** 2
-      if (d < dist) (dist = d), (melhor = i)
-    })
-    if (melhor < 0) continue
-    mapa.set(p.id, melhor)
-    ocupadas.add(melhor)
+  for (const j of time)
+    if (j.vaga != null && j.vaga >= 0 && j.vaga < VAGAS.length && !ocupadas.has(j.vaga)) (mapa.set(j.id, j.vaga), ocupadas.add(j.vaga))
+  const resto = time.filter((j) => !mapa.has(j.id)).sort((x, y) => (ATRAS[x.posicao ?? ''] ?? 4.5) - (ATRAS[y.posicao ?? ''] ?? 4.5))
+  // O goleiro de posição vai para o gol; sem ele, quem for mais de trás fica no gol
+  for (const j of resto) {
+    const livre = VAGAS.findIndex((_, i) => !ocupadas.has(i))
+    if (livre < 0) break
+    mapa.set(j.id, livre)
+    ocupadas.add(livre)
   }
   return mapa
 }
 
 function posicionar(time: JogadorQuadra[]): Posicionado[] {
-  // Ninguém arrastado ainda: formação pela posição de cada um (padrão)
-  if (!time.some((j) => j.vaga != null)) return formacao(time)
   const mapa = vagasDoTime(time)
-  return time.map((j) => {
-    const v = VAGAS[mapa.get(j.id) ?? 0]
-    return { ...j, x: v.x, y: v.y, goleiro: mapa.get(j.id) === 0 }
-  })
+  return time
+    .filter((j) => mapa.has(j.id))
+    .map((j) => {
+      const v = VAGAS[mapa.get(j.id)!]
+      return { ...j, x: v.x, y: v.y, goleiro: mapa.get(j.id) === 0 }
+    })
 }
 
-type Arrasto = { id: string; lado: Lado; x0: number; y0: number; x: number; y: number; ativo: boolean; alvo: number | null }
+/** pronto = segurou o tempo e pode arrastar; ativo = já está arrastando */
+type Arrasto = { id: string; lado: Lado; x0: number; y0: number; x: number; y: number; pronto: boolean; ativo: boolean; alvo: number | null }
 
 export default function Quadra({
   jogadores,
@@ -88,6 +84,30 @@ export default function Quadra({
   const plano = useRef<HTMLDivElement>(null)
   const [arrasto, setArrasto] = useState<Arrasto | null>(null)
   const arrastou = useRef(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pronto = useRef(false)
+
+  // Depois de segurar, o dedo arrasta o jogador e a tela não rola
+  useEffect(() => {
+    const el = plano.current
+    if (!el) return
+    const travar = (e: TouchEvent) => {
+      if (pronto.current) e.preventDefault()
+    }
+    el.addEventListener('touchmove', travar, { passive: false })
+    return () => el.removeEventListener('touchmove', travar)
+  }, [])
+
+  function cancelarSegurar() {
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = null
+  }
+
+  function largar() {
+    cancelarSegurar()
+    pronto.current = false
+    setArrasto(null)
+  }
 
   /** A vaga mais perto do dedo, medindo onde cada vaga aparece na tela (já com a perspectiva). */
   function vagaPerto(lado: Lado, x: number, y: number) {
@@ -103,7 +123,7 @@ export default function Quadra({
 
   function soltar() {
     const a = arrasto
-    setArrasto(null)
+    largar()
     if (!a?.ativo || a.alvo == null || !onMover) return
     const time = jogadores.filter((j) => j.lado === a.lado)
     const mapa = vagasDoTime(time)
@@ -119,7 +139,7 @@ export default function Quadra({
     const anel = corHex(cor) === '#0B0B0A' ? '#8A8A84' : corHex(cor)
     const lista = posicionar(jogadores.filter((j) => j.lado === lado))
     const topo = (y: number) => (lado === 'A' ? y / 2 : 100 - y / 2)
-    const mostrandoVagas = arrasto?.ativo && arrasto.lado === lado
+    const mostrandoVagas = arrasto?.pronto && arrasto.lado === lado
     return (
       <>
         {onMover &&
@@ -148,41 +168,57 @@ export default function Quadra({
         ))}
         {lista.map((j) => {
           const pts = numeros[j.id]?.pts ?? 0
-          const sendoArrastado = arrasto?.ativo && arrasto.id === j.id
+          const sendoArrastado = arrasto?.pronto && arrasto.id === j.id
           return (
             <button
               key={j.id}
-              className={`q3-jog${onMover ? ' arrastavel' : ''}`}
+              className={`q3-jog${onMover ? ' arrastavel' : ''}${arrasto?.pronto && arrasto.id === j.id ? ' segurando' : ''}`}
               style={{
                 left: `${j.x}%`,
                 top: `${topo(j.y)}%`,
                 transform: `translate(-50%, -100%) rotateX(${-ANGULO}deg)`,
-                opacity: sendoArrastado ? 0.3 : 1,
+                opacity: sendoArrastado && arrasto?.ativo ? 0.3 : 1,
               }}
               onPointerDown={(e) => {
                 if (!onMover || e.button !== 0) return
                 arrastou.current = false
-                setArrasto({ id: j.id, lado, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, ativo: false, alvo: null })
+                pronto.current = false
+                cancelarSegurar()
+                const alvoEl = e.currentTarget
+                const pointerId = e.pointerId
+                setArrasto({ id: j.id, lado, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, pronto: false, ativo: false, alvo: null })
+                // Só troca de lugar quem segura o dedo parado um instante (rolar a tela não mexe ninguém)
+                timer.current = setTimeout(() => {
+                  timer.current = null
+                  pronto.current = true
+                  arrastou.current = true
+                  try {
+                    alvoEl.setPointerCapture(pointerId)
+                  } catch {}
+                  navigator.vibrate?.(15)
+                  setArrasto((a) => (a && a.id === j.id ? { ...a, pronto: true } : a))
+                }, SEGURAR_MS)
               }}
               onPointerMove={(e) => {
                 if (!arrasto || arrasto.id !== j.id) return
-                const ativo = arrasto.ativo || (e.clientX - arrasto.x0) ** 2 + (e.clientY - arrasto.y0) ** 2 > 64
-                if (ativo && !arrasto.ativo) {
-                  arrastou.current = true
-                  e.currentTarget.setPointerCapture(e.pointerId)
+                if (!arrasto.pronto) {
+                  // Mexeu antes do tempo: é rolagem, não arrasto
+                  if ((e.clientX - arrasto.x0) ** 2 + (e.clientY - arrasto.y0) ** 2 > 100) largar()
+                  return
                 }
-                setArrasto({ ...arrasto, x: e.clientX, y: e.clientY, ativo, alvo: ativo ? vagaPerto(lado, e.clientX, e.clientY) : null })
+                setArrasto({ ...arrasto, x: e.clientX, y: e.clientY, ativo: true, alvo: vagaPerto(lado, e.clientX, e.clientY) })
               }}
               onPointerUp={soltar}
               onPointerCancel={() => {
                 arrastou.current = false
-                setArrasto(null)
+                largar()
               }}
+              onContextMenu={(e) => onMover && e.preventDefault()}
               onClick={() => {
                 if (arrastou.current) return (arrastou.current = false)
                 onTocar(j)
               }}
-              aria-label={`${j.nome}${j.goleiro ? ', goleiro' : ''}. ${pts} pontos neste jogo. Toque para ver ou marcar lance${onMover ? ', ou arraste para mudar de lugar' : ''}.`}
+              aria-label={`${j.nome}${j.goleiro ? ', goleiro' : ''}. ${pts} pontos neste jogo. Toque para ver ou marcar lance${onMover ? ', ou segure e arraste para trocar de lugar' : ''}.`}
             >
               <span className="q3-foto">
                 <Avatar id={j.avatar} nome={j.nome} size={42} borda={anel} />
@@ -207,7 +243,7 @@ export default function Quadra({
     )
   }
 
-  const fantasma = arrasto?.ativo ? jogadores.find((j) => j.id === arrasto.id) : null
+  const fantasma = arrasto?.pronto && arrasto.ativo ? jogadores.find((j) => j.id === arrasto.id) : null
 
   return (
     <div className="q3" role="group" aria-label="Quadra com os dois times">

@@ -368,6 +368,7 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
 
 /* Quadro de pontuação */
 .pontos-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pontos-grade > :last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
 
 /* Destaque do craque da rodada: borda dourada, caixa com brilho e título dourado */
 .card.craque-destaque {
@@ -470,7 +471,8 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
 .trava-avisos { position: fixed; inset: 0; z-index: 60; padding-top: env(safe-area-inset-top, 0px); background: var(--bg); overflow-y: auto; display: flex; justify-content: center; }
 .trava-avisos .onb { width: 100%; max-width: 480px; }
 /* Quadra: arrastar jogador para outra vaga (ímã) */
-.q3-jog.arrastavel { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.q3-jog.arrastavel { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.q3-jog.segurando .q3-foto { transform: scale(1.14); transition: transform 0.15s; filter: drop-shadow(0 0 10px rgba(253, 232, 25, 0.7)); }
 .q3-vaga { position: absolute; width: 46px; height: 46px; transform: translate(-50%, -50%); border-radius: 12px; border: 1.5px dashed rgba(253, 232, 25, 0.45); background: rgba(253, 232, 25, 0.06); opacity: 0; pointer-events: none; transition: opacity 0.15s, background 0.15s, border-color 0.15s; }
 .q3-vaga.vis { opacity: 1; }
 .q3-vaga.on { border-style: solid; border-color: var(--yel); background: rgba(253, 232, 25, 0.28); box-shadow: 0 0 18px rgba(253, 232, 25, 0.45); }
