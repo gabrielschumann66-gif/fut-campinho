@@ -59,7 +59,14 @@ export const iniciais = (nome: string) =>
 export const primeiroNome = (nome: string) => nome.split(/\s+/)[0] ?? nome
 
 /** Pontuação de cada lance (igual à view v_stats_rodada no banco). */
-export const PONTOS = { vitoria: 4, empate: 2, gol: 8, assist: 5, defesa: 2, goleiro: 2, trave: 2, sebo: -2, mao: -5 } as const
+export const PONTOS = { vitoria: 2, empate: 1, gol: 8, assist: 5, defesa: 2, goleiro: 2, trave: 2, sebo: -2, mao: -5 } as const
+
+/** Até a Rodada 2 (07/12/2026) vitória valia +4 e empate +2; a partir de 14/12/2026, valem PONTOS.vitoria/empate. */
+export const INICIO_PONTOS_NOVOS = '2026-12-14'
+export const pontosResultado = (r: 'V' | 'E' | 'D', dataRodada?: string | null) => {
+  const antigo = !!dataRodada && dataRodada < INICIO_PONTOS_NOVOS
+  return r === 'V' ? (antigo ? 4 : PONTOS.vitoria) : r === 'E' ? (antigo ? 2 : PONTOS.empate) : 0
+}
 
 /** Faixas da carta do craque pelos pontos na rodada. */
 export const FAIXA_RODADA = { prata: 30, ouro: 60 } as const

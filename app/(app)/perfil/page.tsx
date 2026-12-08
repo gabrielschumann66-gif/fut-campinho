@@ -13,6 +13,7 @@ import {
   primeiroNome,
   overall,
   PONTOS,
+  pontosResultado,
   type Perfil,
   type Stats,
 } from '@/lib/util'
@@ -124,7 +125,7 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
   ])
   const idsPartidas = (participacoes ?? []).map((p) => p.partida_id)
   const { data: placares } = idsPartidas.length
-    ? await supabase.from('v_partida_placar').select('*, rodadas(numero)').in('id', idsPartidas).eq('status', 'encerrada')
+    ? await supabase.from('v_partida_placar').select('*, rodadas(numero, data)').in('id', idsPartidas).eq('status', 'encerrada')
     : { data: [] as never[] }
 
   type Nome = { nome: string; apelido: string | null } | null
@@ -155,7 +156,7 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
     }
   }
   for (const pl of (placares ?? []) as {
-    id: number; numero: number; cor_a: string; cor_b: string; gols_a: number; gols_b: number; rodadas: { numero: number } | null
+    id: number; numero: number; cor_a: string; cor_b: string; gols_a: number; gols_b: number; rodadas: { numero: number; data: string } | null
   }[]) {
     const lado = participacoes?.find((p) => p.partida_id === pl.id)?.lado
     const meu = lado === 'A' ? pl.gols_a : pl.gols_b
@@ -167,7 +168,7 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
       chave: `p${pl.id}`, ordem: pl.id * 10 + 3, sigla: r,
       titulo: `${r === 'V' ? 'Vitória' : r === 'E' ? 'Empate' : 'Derrota'} · ${minhaCor} ${meu} × ${deles} ${outra}`,
       sub: `R${pl.rodadas?.numero ?? '?'} · Jogo ${pl.numero}`,
-      pts: r === 'V' ? `+${PONTOS.vitoria}` : r === 'E' ? `+${PONTOS.empate}` : '0',
+      pts: r === 'D' ? '0' : `+${pontosResultado(r, pl.rodadas?.data)}`,
       bg: r === 'V' ? '#FD6201' : '#2A2A27', fg: r === 'V' ? '#0B0B0A' : r === 'E' ? '#F5F5F0' : '#A3A39B',
     })
   }
