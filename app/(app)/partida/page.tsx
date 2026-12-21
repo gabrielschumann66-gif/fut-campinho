@@ -7,6 +7,7 @@ import { corHex, ddmm, diaSemana, hhmm, isAdmin, nomeExibicao, type Perfil } fro
 import CardAoVivo from './CardAoVivo'
 import IniciarRodada from './IniciarRodada'
 import RodadaControles from './RodadaControles'
+import SemFutebol from './SemFutebol'
 
 export type Placar = {
   id: number
@@ -19,7 +20,7 @@ export type Placar = {
   conferir: boolean
 }
 
-type Rodada = { id: number; numero: number; data: string; horario: string; local: string; status: string; temporada: number }
+type Rodada = { id: number; numero: number | null; data: string; horario: string; local: string; status: string; temporada: number }
 
 export default async function PartidaIndex({ searchParams }: { searchParams: Promise<{ rodada?: string }> }) {
   const { rodada: rodadaParam } = await searchParams
@@ -32,7 +33,7 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
   const rodadas = (todas ?? []) as Rodada[]
   const aberta = rodadas.find((r) => r.status === 'em_andamento') ?? [...rodadas].reverse().find((r) => r.status === 'agendada') ?? null
   const rodada = (rodadaParam ? rodadas.find((r) => r.id === Number(rodadaParam)) : null) ?? aberta ?? rodadas.find((r) => r.status === 'encerrada') ?? null
-  const proximoNumero = Math.max(0, ...rodadas.filter((r) => r.temporada === temporada).map((r) => r.numero)) + 1
+  const proximoNumero = Math.max(0, ...rodadas.filter((r) => r.temporada === temporada).map((r) => r.numero ?? 0)) + 1
 
   const [{ data: partidas }, { data: presencas }, { data: todosJog }, { data: jogosPorRodada }, { data: craqueRodada }] = rodada
     ? await Promise.all([
@@ -87,13 +88,15 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
             const on = r.id === rodada?.id
             return (
               <Link key={r.id} href={`/partida?rodada=${r.id}`} className={`rod-card toque${on ? ' on' : ''}${r.status === 'em_andamento' ? ' viva' : ''}`} aria-current={on ? 'page' : undefined}>
-                <span className="rod-r">R{r.numero}</span>
+                <span className="rod-r">{r.numero ? `R${r.numero}` : '—'}</span>
                 <b>{r.status === 'em_andamento' ? 'Hoje' : ddmm(r.data)}</b>
                 <span className="rod-st">
                   {r.status === 'em_andamento' ? (
                     <>
                       <span className="ao-vivo-dot" /> rolando
                     </>
+                  ) : r.status === 'sem_jogo' ? (
+                    'sem jogo'
                   ) : r.status === 'agendada' ? (
                     'agendada'
                   ) : (
@@ -116,7 +119,7 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
       )}
 
       {/* A rodada: quando, onde, quantos vão e a ação do capitão */}
-      {rodada && rodada.status !== 'encerrada' && (
+      {rodada && (rodada.status === 'agendada' || rodada.status === 'em_andamento') && (
         <section className="card jg-rodada">
           <div className="between">
             <span className="pill">Rodada {rodada.numero}</span>
@@ -163,7 +166,22 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
             </div>
           </div>
           {admin && aberta && aberta.id === rodada.id && aberta.status === 'agendada' && (
-            <IniciarRodada agendadaId={aberta.id} numeroAgendada={aberta.numero} quando={`${diaSemana(aberta.data)} ${ddmm(aberta.data)} às ${hhmm(aberta.horario)}`} proximoNumero={proximoNumero} temporada={temporada} horario={config.horario_padrao} local={config.local_padrao} />
+            <>
+              <IniciarRodada agendadaId={aberta.id} numeroAgendada={aberta.numero ?? undefined} quando={`${diaSemana(aberta.data)} ${ddmm(aberta.data)} às ${hhmm(aberta.horario)}`} proximoNumero={proximoNumero} temporada={temporada} horario={config.horario_padrao} local={config.local_padrao} />
+              <SemFutebol rodadaId={aberta.id} quando={`${diaSemana(aberta.data).toLowerCase()} ${ddmm(aberta.data)}`} />
+            </>
+          )}
+        </section>
+      )}
+
+      {/* Semana que não teve futebol */}
+      {rodada?.status === 'sem_jogo' && (
+        <section className="card col gap-10">
+          <span className="kicker">{diaSemana(rodada.data)} · {ddmm(rodada.data)}</span>
+          <span className="cond" style={{ fontSize: 24, lineHeight: 1 }}>SEM FUTEBOL NESTA SEMANA</span>
+          <span className="s13 mut">Não conta como rodada: não entra no ranking e a numeração segue na semana seguinte.</span>
+          {admin && rodada.id === rodadas.find((r) => r.status !== 'agendada')?.id && (
+            <SemFutebol rodadaId={rodada.id} quando={`${diaSemana(rodada.data).toLowerCase()} ${ddmm(rodada.data)}`} desfazer />
           )}
         </section>
       )}
@@ -213,7 +231,7 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
 
       {/* Finalizar fica logo no topo durante a rodada: no fim do dia é o que o presidente procura */}
       {admin && rodada?.status === 'em_andamento' && (
-        <RodadaControles rodadaId={rodada.id} numero={rodada.numero} status="em_andamento" temAoVivo={!!aoVivo} jogos={lista.length} />
+        <RodadaControles rodadaId={rodada.id} numero={rodada.numero ?? 0} status="em_andamento" temAoVivo={!!aoVivo} jogos={lista.length} />
       )}
 
       {admin && aConferir > 0 && (
@@ -266,11 +284,11 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
       {!rodada && !admin && <div className="vazio">Nenhuma rodada ainda.</div>}
 
       {admin && rodada && rodada.status !== 'em_andamento' && podeReabrir && (
-        <RodadaControles rodadaId={rodada.id} numero={rodada.numero} status="encerrada" temAoVivo={!!aoVivo} jogos={lista.length} />
+        <RodadaControles rodadaId={rodada.id} numero={rodada.numero ?? 0} status="encerrada" temAoVivo={!!aoVivo} jogos={lista.length} />
       )}
 
       {/* Quem vai: com foto, na ordem de confirmação */}
-      {rodada && rodada.status !== 'encerrada' && (
+      {rodada && (rodada.status === 'agendada' || rodada.status === 'em_andamento') && (
         <section className="col gap-10">
           <div className="between">
             <h2 className="h2">Quem vai</h2>

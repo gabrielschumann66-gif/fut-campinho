@@ -1,6 +1,7 @@
 // Fut Campinho — envia os avisos no celular (Web Push).
 // Chamado pelo banco (pg_net) com o cabeçalho x-push-segredo. As chaves ficam em privado.push_config.
-// tipo: 'inicio' (chegou a hora da rodada) · 'fim' (rodada finalizada) · 'confirmar' (lembrete para quem não confirmou) · 'teste' (só para quem pediu)
+// tipo: 'hoje' (12h30 do dia do jogo) · 'inicio' (chegou a hora da rodada) · 'fim' (rodada finalizada, só com craque definido)
+//       · 'confirmar' (lembrete individual) · 'teste' (só para quem pediu)
 import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -8,8 +9,18 @@ type Aviso = { titulo: string; corpo: string; url: string }
 
 const sortear = <T,>(lista: T[]) => lista[Math.floor(Math.random() * lista.length)]
 
-function montar(tipo: string, n: number | null, local: string, grupo: string): Aviso {
+type Lider = { nome: string; pts: number } | null
+
+function montar(tipo: string, n: number | null, local: string, grupo: string, lider: Lider): Aviso {
   const R = n ? `Rodada ${n}` : 'rodada'
+  if (tipo === 'hoje') {
+    const corpos = [
+      `${n ? R : 'Rodada'} hoje às 19h. Confirme presença e corre ver o ranking: quem sobe hoje?`,
+      `${n ? R : 'Rodada'} às 19h. Cada gol vale +8 no ranking. Bora buscar seus pontos?`,
+    ]
+    if (lider) corpos.push(`${n ? R : 'Rodada'} às 19h. ${lider.nome} lidera o ranking com ${lider.pts} pts. Quem vai tirar do topo?`)
+    return { titulo: '⚽ HOJE TEM, RAPAZIADA!', corpo: sortear(corpos), url: '/ranking' }
+  }
   if (tipo === 'inicio') {
     const a = sortear([
       { titulo: '⚽ ROLA A BOLA, RAPAZIADA!', corpo: `A ${R} começou na ${local}. Pega o colete e vem que hoje tem!` },
@@ -50,9 +61,23 @@ Deno.serve(async (req) => {
 
   const [{ data: config }, { data: rodada }] = await Promise.all([
     supabase.from('config').select('nome_grupo, local_padrao').eq('id', 1).maybeSingle(),
-    rodada_id ? supabase.from('rodadas').select('numero, local').eq('id', rodada_id).maybeSingle() : Promise.resolve({ data: null }),
+    rodada_id ? supabase.from('rodadas').select('numero, local, temporada, status').eq('id', rodada_id).maybeSingle() : Promise.resolve({ data: null }),
   ])
-  const aviso = montar(tipo, rodada?.numero ?? null, rodada?.local ?? config?.local_padrao ?? 'quadra', config?.nome_grupo ?? 'Fut Campinho')
+
+  // Rodada que não aconteceu não gera aviso; o de fim só sai com craque definido
+  if (rodada?.status === 'sem_jogo') return new Response('rodada sem jogo', { status: 200 })
+  if (tipo === 'fim') {
+    const { data: craque } = await supabase.from('v_craque_rodada').select('jogador_id').eq('rodada_id', rodada_id).maybeSingle()
+    if (!craque) return new Response('rodada sem craque', { status: 200 })
+  }
+  let lider: Lider = null
+  if (tipo === 'hoje' && rodada?.temporada) {
+    const { data: topo } = await supabase
+      .from('v_ranking_temporada').select('nome, pts').eq('temporada', rodada.temporada)
+      .order('pts', { ascending: false }).limit(1).maybeSingle()
+    if (topo && topo.pts > 0) lider = { nome: topo.nome, pts: topo.pts }
+  }
+  const aviso = montar(tipo, rodada?.numero ?? null, rodada?.local ?? config?.local_padrao ?? 'quadra', config?.nome_grupo ?? 'Fut Campinho', lider)
 
   let q = supabase.from('push_inscricoes').select('endpoint, p256dh, auth')
   if (perfil_id) q = q.eq('perfil_id', perfil_id)

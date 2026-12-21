@@ -13,9 +13,9 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const temporada = temporadaAtual()
 
   const [{ data: rodadas }, { data: elenco }, { data: ultima }, { data: lances }] = await Promise.all([
-    supabase.from('rodadas').select('*').neq('status', 'encerrada').order('data'),
+    supabase.from('rodadas').select('*').in('status', ['agendada', 'em_andamento']).order('data'),
     supabase.from('profiles').select('*').order('ativo', { ascending: false }).order('nome'),
-    supabase.from('rodadas').select('numero').eq('temporada', temporada).order('numero', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from('rodadas').select('numero').eq('temporada', temporada).not('numero', 'is', null).order('numero', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('v_ranking_temporada').select('jogador_id, jogos, gols, assist'),
   ])
   const comLance = new Set((lances ?? []).filter((l) => l.jogos || l.gols || l.assist).map((l) => l.jogador_id as string))

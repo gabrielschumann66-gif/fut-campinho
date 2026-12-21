@@ -31,7 +31,7 @@ export default function RodadaControles({
   async function finalizar() {
     const msg =
       jogos === 0
-        ? `A Rodada ${numero} ainda não tem nenhum jogo registrado.\n\nFinalizar mesmo assim?`
+        ? `A Rodada ${numero} não tem nenhum jogo registrado.\n\nFinalizar assim marca a semana como sem futebol: não conta rodada nem sai aviso de craque.`
         : `Finalizar a Rodada ${numero} com ${jogos} ${jogos === 1 ? 'jogo' : 'jogos'}?\n\nO ranking fecha e sai o craque da rodada.`
     if (!(await confirmar(msg, { acao: "Finalizar rodada", perigo: true }))) return
     setOcupado(true)
