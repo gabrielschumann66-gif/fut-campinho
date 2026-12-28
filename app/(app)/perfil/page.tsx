@@ -4,8 +4,7 @@ import Carta, { Coroa } from '@/components/Carta'
 import { IconAssist, IconBola, IconEstrela, IconLivro, IconSeta, IconTrofeu, IconVoltar } from '@/components/icons'
 import { IconePosicao } from '@/components/IconesPosicao'
 import { getConfig, getContexto, temporadaAtual } from '@/lib/dados'
-import Medalha from '@/components/Medalha'
-import { conquistas, LUGARES, MEDALHAS } from '@/lib/medalhas'
+import { conquistas } from '@/lib/medalhas'
 import { logoDe } from '@/lib/config'
 import {
   fmt1,
@@ -20,6 +19,7 @@ import {
   type Stats,
 } from '@/lib/util'
 import Desempenho from './Desempenho'
+import Medalhas from './Medalhas'
 import EditarPerfil, { BotaoEditarPerfil } from './EditarPerfil'
 
 type Lance = { chave: string; ordem: number; sigla: string; titulo: string; sub: string; pts: string; bg: string; fg: string }
@@ -304,24 +304,7 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
       </section>
 
       {/* Medalhas do top 3 das temporadas encerradas */}
-      <section className="card pf-medalhas">
-        <div className="between">
-          <h2 className="h2">Medalhas</h2>
-          <span className="small mut">Top 3 da temporada</span>
-        </div>
-        <div className="pf-meds">
-          {LUGARES.map((lugar) => {
-            const ts = minhas.filter((c) => c.lugar === lugar).map((c) => c.temporada)
-            return (
-              <div key={lugar} className={ts.length ? `on t${lugar}` : ''}>
-                <Medalha lugar={lugar} size={62} vezes={ts.length} apagada={!ts.length} />
-                <b>{MEDALHAS[lugar]}</b>
-                <span>{ts.length === 0 ? `${lugar}º lugar` : ts.length === 1 ? `Temporada ${ts[0]}` : `${ts.length} vezes`}</span>
-              </div>
-            )
-          })}
-        </div>
-      </section>
+      <Medalhas conquistadas={minhas} />
 
       {/* Números da temporada, cada um com seu ícone */}
       <section className="card pf-temporada">

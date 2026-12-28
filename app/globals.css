@@ -675,13 +675,25 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
 .rk-fim { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; border-radius: 16px; background: var(--sup); border: 1px solid var(--yel-line); }
 .rk-fim span { white-space: nowrap; }
 .rk-fim b { color: var(--yel); }
-.rk-titulo { display: inline-flex; align-items: center; gap: 5px; font-family: var(--cond); font-weight: 800; font-size: 17px; line-height: 1; margin-top: -4px; }
+.rk-titulo { display: flex; flex-direction: column; align-items: center; gap: 2px; font-family: var(--cond); font-weight: 800; font-size: 19px; line-height: 1; margin-top: -4px; }
 .rk-titulo.t1, .pf-meds .t1 b { color: #f3d570; }
 .rk-titulo.t2, .pf-meds .t2 b { color: #d9dce0; }
 .rk-titulo.t3, .pf-meds .t3 b { color: #dd9a69; }
 .pf-medalhas { display: flex; flex-direction: column; gap: 14px; }
-.pf-meds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.pf-meds > div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding: 12px 4px; border-radius: 16px; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--line2); }
-.pf-meds > div.on { background: rgba(255, 255, 255, 0.04); border-color: var(--line); }
-.pf-meds b { font-family: var(--cond); font-weight: 800; font-size: 20px; line-height: 1; margin-top: 8px; color: var(--dim); }
+.pf-meds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 -6px; }
+.pf-meds button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 8px 0 12px; border-radius: 16px; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--line2); }
+.pf-meds button.on { background: rgba(255, 255, 255, 0.04); border-color: var(--line); }
+.pf-meds svg { max-width: 100%; }
+.pf-meds b { font-family: var(--cond); font-weight: 800; font-size: 21px; line-height: 1; color: var(--mut); }
 .pf-meds span { font-size: 12px; color: var(--mut); }
+.med-tela { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; background: radial-gradient(70% 45% at 50% 40%, var(--luz), transparent), #050505; }
+.med-tela.t1 { --luz: rgba(255, 170, 20, 0.3); --nome: #f6d568; }
+.med-tela.t2 { --luz: rgba(90, 150, 255, 0.28); --nome: #e4e8ee; }
+.med-tela.t3 { --luz: rgba(255, 90, 20, 0.26); --nome: #e9a26f; }
+.med-tela svg { max-width: 86vw; height: auto; }
+.med-nome { font-family: var(--cond); font-weight: 900; font-size: 72px; line-height: 0.9; text-transform: uppercase; color: var(--nome); margin-top: 10px; }
+.med-lugar { font-size: 18px; font-weight: 600; }
+.med-tela .btn { margin-top: 26px; min-width: 160px; }
+.med-pop { animation: med-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes med-pop { from { transform: scale(0.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .med-pop { animation: none; } }

@@ -2,7 +2,7 @@ import { ordenarRanking, type Stats } from '@/lib/util'
 
 /** Medalhas do top 3 de cada temporada encerrada. Os apelidos ficam só aqui: mude o texto e o app todo acompanha. */
 export type Lugar = 1 | 2 | 3
-export const MEDALHAS: Record<Lugar, string> = { 1: 'Rei', 2: 'Fenômeno', 3: 'Bruxo' }
+export const MEDALHAS: Record<Lugar, string> = { 1: 'Lenda', 2: 'Fenômeno', 3: 'Fera' }
 export const LUGARES: Lugar[] = [1, 2, 3]
 
 export type Conquista = { temporada: number; lugar: Lugar; jogador_id: string }

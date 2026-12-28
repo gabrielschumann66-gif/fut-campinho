@@ -67,7 +67,7 @@ export default function RankingView({
                   <span className="bold ellipsis" style={{ fontSize: 14, maxWidth: '100%', marginTop: 4 }}>{primeiroNome(r.nome)}</span>
                   {aba === 'T' && (
                     <span className={`rk-titulo t${i + 1}`}>
-                      <Medalha lugar={(i + 1) as Lugar} size={18} />
+                      <Medalha lugar={(i + 1) as Lugar} size={i === 0 ? 92 : 76} />
                       {MEDALHAS[(i + 1) as Lugar]}
                     </span>
                   )}
