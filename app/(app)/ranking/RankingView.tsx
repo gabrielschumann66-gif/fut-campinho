@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import Avatar, { molduraDe } from '@/components/Avatar'
 import Medalha from '@/components/Medalha'
-import { MEDALHAS, type Lugar } from '@/lib/medalhas'
+import { type Lugar } from '@/lib/medalhas'
 import { PONTOS, primeiroNome, type Stats } from '@/lib/util'
 
 export default function RankingView({
@@ -29,9 +29,9 @@ export default function RankingView({
   const [aba, setAba] = useState<'T' | 'D'>('T')
   const rows = aba === 'T' ? temporada : dia
   const podio = [
-    { r: rows[1], i: 1, h: 84 },
-    { r: rows[0], i: 0, h: 112 },
-    { r: rows[2], i: 2, h: 68 },
+    { r: rows[1], i: 1, h: 88 },
+    { r: rows[0], i: 0, h: 116 },
+    { r: rows[2], i: 2, h: 74 },
   ]
 
   return (
@@ -65,14 +65,13 @@ export default function RankingView({
                     <Avatar id={r.avatar} nome={r.nome} size={i === 0 ? 66 : 56} moldura={molduraDe(i)} />
                   </span>
                   <span className="bold ellipsis" style={{ fontSize: 14, maxWidth: '100%', marginTop: 4 }}>{primeiroNome(r.nome)}</span>
-                  {aba === 'T' && (
-                    <span className={`rk-titulo t${i + 1}`}>
-                      <Medalha lugar={(i + 1) as Lugar} size={i === 0 ? 56 : 46} />
-                      {MEDALHAS[(i + 1) as Lugar]}
-                    </span>
-                  )}
                   <div className={`caixa metal-${i + 1}${i === 0 ? ' c1' : ''}`} style={{ height: h }}>
-                    <span className="n" style={i === 0 ? { fontSize: 48 } : undefined}>{i + 1}º</span>
+                    {/* Na temporada, a medalha em disputa ocupa o lugar do número */}
+                    {aba === 'T' ? (
+                      <Medalha lugar={(i + 1) as Lugar} size={i === 0 ? 54 : 40} />
+                    ) : (
+                      <span className="n" style={i === 0 ? { fontSize: 48 } : undefined}>{i + 1}º</span>
+                    )}
                     <span className="pt">{r.pts} PTS</span>
                   </div>
                 </Link>
