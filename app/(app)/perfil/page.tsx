@@ -4,6 +4,8 @@ import Carta, { Coroa } from '@/components/Carta'
 import { IconAssist, IconBola, IconEstrela, IconLivro, IconSeta, IconTrofeu, IconVoltar } from '@/components/icons'
 import { IconePosicao } from '@/components/IconesPosicao'
 import { getConfig, getContexto, temporadaAtual } from '@/lib/dados'
+import Medalha from '@/components/Medalha'
+import { conquistas, LUGARES, MEDALHAS } from '@/lib/medalhas'
 import { logoDe } from '@/lib/config'
 import {
   fmt1,
@@ -80,7 +82,7 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
 
   const [{ data: alvo }, { data: ranking }, { data: porRodada }, { data: titulos }, { count: encerradasTemp }] = await Promise.all([
     souEu ? Promise.resolve({ data: eu }) : supabase.from('profiles').select('*').eq('id', alvoId).maybeSingle(),
-    supabase.from('v_ranking_temporada').select('*').eq('temporada', temporada),
+    supabase.from('v_ranking_temporada').select('*'),
     supabase.from('v_stats_rodada').select('*').eq('jogador_id', alvoId).eq('temporada', temporada).order('data'),
     supabase.from('v_craque_rodada').select('numero, data').eq('jogador_id', alvoId).order('data', { ascending: false }),
     supabase.from('rodadas').select('id', { count: 'exact', head: true }).eq('temporada', temporada).eq('status', 'encerrada'),
@@ -96,7 +98,9 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
   const jogador = alvo as Perfil
   const nome = nomeExibicao(jogador)
 
-  const lista = ordenarRanking((ranking ?? []) as Stats[])
+  const linhas = (ranking ?? []) as (Stats & { temporada: number })[]
+  const lista = ordenarRanking(linhas.filter((l) => l.temporada === temporada))
+  const minhas = conquistas(linhas, temporada).filter((c) => c.jogador_id === alvoId)
   const pos = lista.findIndex((r) => r.jogador_id === alvoId)
   const st = pos >= 0 ? lista[pos] : null
   const lider = lista[0]
@@ -296,6 +300,26 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
             ))}
           </span>
           <span className="pf-dest-sub">{titulos?.[0] ? `Último título: rodada ${titulos[0].numero}` : 'O primeiro vem aí'}</span>
+        </div>
+      </section>
+
+      {/* Medalhas do top 3 das temporadas encerradas */}
+      <section className="card pf-medalhas">
+        <div className="between">
+          <h2 className="h2">Medalhas</h2>
+          <span className="small mut">Top 3 da temporada</span>
+        </div>
+        <div className="pf-meds">
+          {LUGARES.map((lugar) => {
+            const ts = minhas.filter((c) => c.lugar === lugar).map((c) => c.temporada)
+            return (
+              <div key={lugar} className={ts.length ? `on t${lugar}` : ''}>
+                <Medalha lugar={lugar} size={62} vezes={ts.length} apagada={!ts.length} />
+                <b>{MEDALHAS[lugar]}</b>
+                <span>{ts.length === 0 ? `${lugar}º lugar` : ts.length === 1 ? `Temporada ${ts[0]}` : `${ts.length} vezes`}</span>
+              </div>
+            )
+          })}
         </div>
       </section>
 

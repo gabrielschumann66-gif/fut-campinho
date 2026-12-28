@@ -3,18 +3,26 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import Avatar, { molduraDe } from '@/components/Avatar'
+import Medalha from '@/components/Medalha'
+import { MEDALHAS, type Lugar } from '@/lib/medalhas'
 import { PONTOS, primeiroNome, type Stats } from '@/lib/util'
 
 export default function RankingView({
   meuId,
   temporada,
   dia,
+  medalhas,
+  dias,
+  zeraEm,
   subTemporada,
   subDia,
 }: {
   meuId: string
   temporada: Stats[]
   dia: Stats[]
+  medalhas: Record<string, Lugar>
+  dias: number
+  zeraEm: string
   subTemporada: string
   subDia: string
 }) {
@@ -42,6 +50,13 @@ export default function RankingView({
         </button>
       </div>
 
+      {aba === 'T' && (
+        <div className="rk-fim">
+          <span className="s13"><b>{dias === 0 ? 'Zera hoje' : dias === 1 ? 'Falta 1 dia' : `Faltam ${dias} dias`}</b> para a medalha</span>
+          <span className="small mut">Zera em {zeraEm}</span>
+        </div>
+      )}
+
       <div className="podio">
             {podio.map(({ r, i, h }) =>
               r ? (
@@ -50,6 +65,12 @@ export default function RankingView({
                     <Avatar id={r.avatar} nome={r.nome} size={i === 0 ? 66 : 56} moldura={molduraDe(i)} />
                   </span>
                   <span className="bold ellipsis" style={{ fontSize: 14, maxWidth: '100%', marginTop: 4 }}>{primeiroNome(r.nome)}</span>
+                  {aba === 'T' && (
+                    <span className={`rk-titulo t${i + 1}`}>
+                      <Medalha lugar={(i + 1) as Lugar} size={18} />
+                      {MEDALHAS[(i + 1) as Lugar]}
+                    </span>
+                  )}
                   <div className={`caixa metal-${i + 1}${i === 0 ? ' c1' : ''}`} style={{ height: h }}>
                     <span className="n" style={i === 0 ? { fontSize: 48 } : undefined}>{i + 1}º</span>
                     <span className="pt">{r.pts} PTS</span>
@@ -87,9 +108,14 @@ export default function RankingView({
             {rows.map((r, i) => (
               <Link key={r.jogador_id} href={`/perfil?id=${r.jogador_id}`} className={`tabela-row${r.jogador_id === meuId ? ' eu' : ''}`}>
                 <span className={`bold ${r.jogador_id === meuId ? 'yel' : 'mut'}`}>{i + 1}</span>
-                <span className="row" style={{ gap: 8, minWidth: 0 }}>
+                <span className="row" style={{ gap: 7, minWidth: 0 }}>
                   <Avatar id={r.avatar} nome={r.nome} size={26} moldura={molduraDe(i)} />
                   <span className="ellipsis" style={{ fontWeight: 600 }}>{r.nome}</span>
+                  {medalhas[r.jogador_id] && (
+                    <span style={{ margin: '0 -8px 0 -3px', flexShrink: 0 }}>
+                      <Medalha lugar={medalhas[r.jogador_id]} size={16} />
+                    </span>
+                  )}
                 </span>
                 <span>{r.v}</span>
                 <span className="mut">{r.d}</span>

@@ -11,3 +11,15 @@ export const temporadaDe = (iso: string) => {
 /** Hoje em Brasília: o servidor roda em UTC e viraria a temporada 3 horas antes. */
 export const temporadaAtual = () =>
   temporadaDe(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()))
+
+/** Dia em que o ranking da temporada zera (YYYY-MM-30). */
+export const fimDaTemporada = (n: number) => {
+  const meses = 2026 * 12 + 10 + n * 2
+  return `${Math.floor(meses / 12)}-${String((meses % 12) + 1).padStart(2, '0')}-30`
+}
+
+/** Dias até o ranking zerar. */
+export const diasParaFim = (n: number) => {
+  const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+  return Math.max(0, Math.round((Date.parse(fimDaTemporada(n)) - Date.parse(hoje)) / 86400000))
+}

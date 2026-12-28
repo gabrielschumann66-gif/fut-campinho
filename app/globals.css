@@ -670,3 +670,18 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
 
 .pf-lance-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; font-family: var(--cond); font-size: 18px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
 .pf-dest.apagado .pf-dest-k svg { color: var(--dim); }
+
+/* ---------- Medalhas da temporada ---------- */
+.rk-fim { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; border-radius: 16px; background: var(--sup); border: 1px solid var(--yel-line); }
+.rk-fim span { white-space: nowrap; }
+.rk-fim b { color: var(--yel); }
+.rk-titulo { display: inline-flex; align-items: center; gap: 5px; font-family: var(--cond); font-weight: 800; font-size: 17px; line-height: 1; margin-top: -4px; }
+.rk-titulo.t1, .pf-meds .t1 b { color: #f3d570; }
+.rk-titulo.t2, .pf-meds .t2 b { color: #d9dce0; }
+.rk-titulo.t3, .pf-meds .t3 b { color: #dd9a69; }
+.pf-medalhas { display: flex; flex-direction: column; gap: 14px; }
+.pf-meds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pf-meds > div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding: 12px 4px; border-radius: 16px; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--line2); }
+.pf-meds > div.on { background: rgba(255, 255, 255, 0.04); border-color: var(--line); }
+.pf-meds b { font-family: var(--cond); font-weight: 800; font-size: 20px; line-height: 1; margin-top: 8px; color: var(--dim); }
+.pf-meds span { font-size: 12px; color: var(--mut); }
