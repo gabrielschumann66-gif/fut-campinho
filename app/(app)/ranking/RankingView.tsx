@@ -64,9 +64,12 @@ export default function RankingView({
                   <span style={{ marginTop: i === 0 ? 22 : 0 }}>
                     <Avatar id={r.avatar} nome={r.nome} size={i === 0 ? 66 : 56} moldura={molduraDe(i)} />
                   </span>
-                  <span className="bold ellipsis" style={{ fontSize: 14, maxWidth: '100%', marginTop: 4 }}>{primeiroNome(r.nome)}</span>
+                  <span className="col" style={{ alignItems: 'center', gap: 2, maxWidth: '100%', marginTop: 4 }}>
+                    {aba === 'T' && <span className={`rk-lugar l${i + 1}`}>{i + 1}º lugar</span>}
+                    <span className="bold ellipsis" style={{ fontSize: i === 0 ? 17 : 15, maxWidth: '100%' }}>{primeiroNome(r.nome)}</span>
+                  </span>
                   <div className={`caixa metal-${i + 1}${i === 0 ? ' c1' : ''}`} style={{ height: h }}>
-                    {/* Na temporada, a medalha em disputa ocupa o lugar do número */}
+                    {/* Na temporada, a medalha em disputa ocupa o bloco; a posição fica em cima do nome */}
                     {aba === 'T' ? (
                       <Medalha lugar={(i + 1) as Lugar} size={i === 0 ? 54 : 40} />
                     ) : (

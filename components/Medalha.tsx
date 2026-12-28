@@ -12,6 +12,31 @@ const METAL: Record<Lugar, { m: [string, string, string, string]; fundo: [string
 const ESCUDO = 'M100 4 118 13H174Q190 13 190 29V146C190 174 168 181 146 189C124 198 110 211 100 230C90 211 76 198 54 189C32 181 10 174 10 146V29Q10 13 26 13H82Z'
 const dentro = (k: number) => `translate(${(100 * (1 - k)).toFixed(1)} ${(112 * (1 - k)).toFixed(1)}) scale(${k})`
 
+/** Bola de futebol lapidada: gomos claros em duas faces e pentágonos no tom escuro */
+function bola(): [string, 0 | 1 | 2 | 3][] {
+  const p = (r: number, graus: number, dx = 0, dy = 0) => {
+    const a = (graus * Math.PI) / 180
+    return `${(100 + dx + r * Math.cos(a)).toFixed(1)} ${(108 + dy + r * Math.sin(a)).toFixed(1)}`
+  }
+  const centro: [string, 3] = [`M${[0, 1, 2, 3, 4].map((i) => p(19, -90 + i * 72)).join('L')}Z`, 3]
+  // tons por gomo, com a luz vindo do alto à esquerda
+  const tons: [0 | 1 | 2 | 3, 0 | 1 | 2 | 3][] = [[1, 2], [2, 3], [3, 2], [1, 0], [0, 1]]
+  return [
+    centro,
+    ...tons.flatMap(([t1, t2], i): [string, 0 | 1 | 2 | 3][] => {
+      const a = -90 + i * 72
+      const m = ((a + 36) * Math.PI) / 180
+      const q = (r: number, g: number) => p(r, g, 3.5 * Math.cos(m), 3.5 * Math.sin(m))
+      const face = (s: 1 | -1) => {
+        const g = (x: number) => a + 36 + s * (36 - x)
+        return `M${[q(17, a + 36), q(21, g(0)), q(38, g(0)), q(47, g(17)), q(57, g(13)), q(58, g(24)), q(58, a + 36)].join('L')}Z`
+      }
+      const fora = `M${[p(41, a), p(47, a + 14), p(60, a + 10), p(61.5, a), p(60, a - 10), p(47, a - 14)].join('L')}Z`
+      return [[face(-1), t1], [face(1), t2], [fora, 3]]
+    }),
+  ]
+}
+
 /** Símbolos lapidados: cada face recebe um tom do metal (0 = brilho … 3 = escuro) */
 const SIMBOLO: Record<Lugar, [string, 0 | 1 | 2 | 3][]> = {
   1: [
@@ -26,19 +51,7 @@ const SIMBOLO: Record<Lugar, [string, 0 | 1 | 2 | 3][]> = {
     ['M120 48 58 118H94L106 98Z', 0],
     ['M94 118 81 172 144 98H106Z', 2],
   ],
-  // Cabeça de felino, metade clara e metade na sombra; os vãos formam os olhos e a boca
-  3: [
-    ['M52 48 84 70 54 96Z', 1],
-    ['M148 48 116 70 146 96Z', 3],
-    ['M84 70 100 77V128L91 113 56 97Z', 0],
-    ['M116 70 100 77V128L109 113 144 97Z', 2],
-    ['M48 101 87 121 84 139 66 149 46 124Z', 1],
-    ['M152 101 113 121 116 139 134 149 154 124Z', 3],
-    ['M92 122 100 134V147L89 141Z', 2],
-    ['M108 122 100 134V147L111 141Z', 3],
-    ['M86 144 100 152V175L84 164 71 153Z', 0],
-    ['M114 144 100 152V175L116 164 129 153Z', 2],
-  ],
+  3: bola(),
 }
 
 /**
