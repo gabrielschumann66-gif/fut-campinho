@@ -26,4 +26,4 @@ export const getContexto = cache(async () => {
   return { supabase, user: { id: uid }, perfil: perfil as Perfil }
 })
 
-export const temporadaAtual = () => new Date().getFullYear()
+export { temporadaAtual } from '@/lib/temporada'

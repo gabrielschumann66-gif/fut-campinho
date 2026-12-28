@@ -1,5 +1,6 @@
 'use client'
 
+import { temporadaDe } from '@/lib/temporada'
 import { confirmar } from '@/components/Confirmar'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
@@ -71,7 +72,6 @@ export default function AdminView({
   elenco,
   comLance,
   proximoNumero,
-  temporada,
 }: {
   abaInicial: Aba
   meuId: string
@@ -81,7 +81,6 @@ export default function AdminView({
   elenco: Perfil[]
   comLance: string[]
   proximoNumero: number
-  temporada: number
 }) {
   const router = useRouter()
   const [aba, setAba] = useState<Aba>(abaInicial)
@@ -287,7 +286,7 @@ export default function AdminView({
             className="card col gap-12"
             onSubmit={(e) => {
               e.preventDefault()
-              exec(() => supabase().from('rodadas').insert({ ...nova, temporada }), `Rodada ${nova.numero} agendada.`).then(
+              exec(() => supabase().from('rodadas').insert({ ...nova, temporada: temporadaDe(nova.data) }), `Rodada ${nova.numero} agendada.`).then(
                 (feito) => feito && setNova((n) => ({ ...n, numero: n.numero + 1 })),
               )
             }}

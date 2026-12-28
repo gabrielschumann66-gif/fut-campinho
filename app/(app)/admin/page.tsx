@@ -38,7 +38,6 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         elenco={(elenco ?? []) as Perfil[]}
         comLance={[...comLance]}
         proximoNumero={(ultima?.numero ?? 0) + 1}
-        temporada={temporada}
       />
     </main>
   )
