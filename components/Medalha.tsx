@@ -56,9 +56,9 @@ const SIMBOLO: Record<Lugar, [string, 0 | 1 | 2 | 3][]> = {
 
 /**
  * Medalha do top 3 da temporada, no estilo da carta: aro de metal, painel escuro e símbolo lapidado.
- * Até 28px sai sem os detalhes finos. As estrelas embaixo contam quantas vezes o jogador ganhou.
+ * `misterio` esconde qual é (tela de revelação). Até 28px sai sem os detalhes finos. As estrelas embaixo contam quantas vezes o jogador ganhou.
  */
-export default function Medalha({ lugar, size = 20, vezes = 0, apagada = false }: { lugar: Lugar; size?: number; vezes?: number; apagada?: boolean }) {
+export default function Medalha({ lugar = 2, size = 20, vezes = 0, misterio = false }: { lugar?: Lugar; size?: number; vezes?: number; misterio?: boolean }) {
   const id = `md${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const { m, fundo } = METAL[lugar]
   const mini = size <= 28
@@ -70,8 +70,8 @@ export default function Medalha({ lugar, size = 20, vezes = 0, apagada = false }
       height={Math.round((size * alt) / 200)}
       viewBox={`0 0 200 ${alt}`}
       role="img"
-      aria-label={`Medalha ${MEDALHAS[lugar]}${apagada ? ' (ainda não conquistada)' : ''}`}
-      style={{ flexShrink: 0, display: 'block', ...(apagada ? { filter: 'grayscale(1) brightness(0.45)' } : null) }}
+      aria-label={misterio ? 'Medalha surpresa' : `Medalha ${MEDALHAS[lugar]}`}
+      style={{ flexShrink: 0, display: 'block', ...(misterio ? { filter: 'grayscale(1) brightness(0.62)' } : null) }}
     >
       <defs>
         <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
@@ -103,9 +103,11 @@ export default function Medalha({ lugar, size = 20, vezes = 0, apagada = false }
         </>
       )}
       <g transform={mini ? 'translate(-24 -25) scale(1.24)' : undefined}>
-        {SIMBOLO[lugar].map(([d, tom]) => (
-          <path key={d} d={d} fill={m[tom]} />
-        ))}
+        {misterio ? (
+          <path d="M71 86C71 65 83 53 101 53C119 53 131 64 131 80C131 92 125 99 116 106C111 110 110 113 110 119V124H90V117C90 106 94 100 102 94C108 89 110 86 110 81C110 75 107 71 101 71C95 71 91 76 91 86ZM89 135H111V157H89Z" fill={m[1]} />
+        ) : (
+          SIMBOLO[lugar].map(([d, tom]) => <path key={d} d={d} fill={m[tom]} />)
+        )}
       </g>
       {Array.from({ length: estrelas }, (_, i) => (
         <path key={i} transform={`translate(${100 + (i - (estrelas - 1) / 2) * 28 - 12} 236)`} d="m12 2 2.9 6.6 7.1.7-5.4 4.8 1.6 7L12 17.3 5.8 21l1.6-7L2 9.3l7.1-.7Z" fill={m[1]} />

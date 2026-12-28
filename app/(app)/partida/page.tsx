@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { ComMedalha } from '@/components/MedalhaDoNome'
 import Avatar from '@/components/Avatar'
 import { Coroa } from '@/components/Carta'
 import { IconLocal, IconMais, IconRelogio, IconSeta } from '@/components/icons'
@@ -217,7 +218,7 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
                 <Coroa size={13} cor="#f3d570" />
                 Craque da rodada {rodada.numero}
               </span>
-              <span className="cond ellipsis" style={{ fontSize: 24, lineHeight: 1 }}>{craque.nome.toUpperCase()}</span>
+              <ComMedalha id={craque.jogador_id} tam={20}><span className="cond ellipsis" style={{ fontSize: 24, lineHeight: 1 }}>{craque.nome.toUpperCase()}</span></ComMedalha>
             </div>
             <span style={{ color: '#f3d570' }}><IconSeta /></span>
           </div>
@@ -305,7 +306,7 @@ export default async function PartidaIndex({ searchParams }: { searchParams: Pro
                     <Avatar id={j?.avatar ?? null} nome={nome} size={52} />
                     <span className="jg-ordem">{i + 1}</span>
                   </span>
-                  <span className="ellipsis">{nome}</span>
+                  <ComMedalha id={id} tam={14}><span className="ellipsis">{nome}</span></ComMedalha>
                 </div>
               )
             })}

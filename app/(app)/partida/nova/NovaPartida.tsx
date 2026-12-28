@@ -1,5 +1,6 @@
 'use client'
 
+import { ComMedalha } from '@/components/MedalhaDoNome'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -89,7 +90,7 @@ export default function NovaPartida({
       {time(l).length === 0 && <span className="small mut center" style={{ padding: '10px 0' }}>Nenhum jogador</span>}
       {time(l).map((j) => (
         <button key={j.id} type="button" className="jog-btn on" onClick={() => por(j.id, null)} aria-label={`Tirar ${j.nome} do time`}>
-          <span className="bold ellipsis" style={{ fontSize: 13, maxWidth: '100%' }}>{j.nome}</span>
+          <ComMedalha id={j.id}><span className="bold ellipsis" style={{ fontSize: 13, maxWidth: '100%' }}>{j.nome}</span></ComMedalha>
           <span className="small mut">tocar para tirar</span>
         </button>
       ))}
@@ -148,7 +149,7 @@ export default function NovaPartida({
         {disponiveis.map((j) => (
           <div key={j.id} className="disp-row">
             <span className="col" style={{ minWidth: 0 }}>
-              <span className="bold ellipsis">{j.nome}</span>
+              <ComMedalha id={j.id}><span className="bold ellipsis">{j.nome}</span></ComMedalha>
               {j.confirmado && <span className="small yel">confirmado</span>}
             </span>
             <button type="button" className="btn" onClick={() => por(j.id, 'A')} aria-label={`${j.nome} no ${cor.A}`}>

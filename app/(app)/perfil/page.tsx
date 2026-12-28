@@ -4,7 +4,7 @@ import Carta, { Coroa } from '@/components/Carta'
 import { IconAssist, IconBola, IconEstrela, IconLivro, IconSeta, IconTrofeu, IconVoltar } from '@/components/icons'
 import { IconePosicao } from '@/components/IconesPosicao'
 import { getConfig, getContexto, temporadaAtual } from '@/lib/dados'
-import { conquistas } from '@/lib/medalhas'
+import { conquistas, type LinhaTemporada } from '@/lib/medalhas'
 import { logoDe } from '@/lib/config'
 import {
   fmt1,
@@ -98,7 +98,7 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
   const jogador = alvo as Perfil
   const nome = nomeExibicao(jogador)
 
-  const linhas = (ranking ?? []) as (Stats & { temporada: number })[]
+  const linhas = (ranking ?? []) as LinhaTemporada[]
   const lista = ordenarRanking(linhas.filter((l) => l.temporada === temporada))
   const minhas = conquistas(linhas, temporada).filter((c) => c.jogador_id === alvoId)
   const pos = lista.findIndex((r) => r.jogador_id === alvoId)
@@ -303,7 +303,7 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
         </div>
       </section>
 
-      {/* Medalhas do top 3 das temporadas encerradas */}
+      {/* Medalhas que ele ganhou nas temporadas encerradas */}
       <Medalhas conquistadas={minhas} />
 
       {/* Números da temporada, cada um com seu ícone */}

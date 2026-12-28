@@ -239,7 +239,6 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
 .podio .caixa::before { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.45) 45%, transparent 60%); }
 .podio .caixa > * { position: relative; }
 .podio .caixa .n { font-family: var(--cond); font-weight: 900; font-size: 40px; line-height: 0.9; }
-.podio .caixa svg { margin-bottom: 3px; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35)); }
 .podio .caixa .pt { font-size: 12px; font-weight: 800; opacity: 0.75; }
 .podio .caixa.c1 { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 14px 34px -14px rgba(233, 200, 98, 0.8); }
 
@@ -676,21 +675,21 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
 .rk-fim { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; border-radius: 16px; background: var(--sup); border: 1px solid var(--yel-line); }
 .rk-fim span { white-space: nowrap; }
 .rk-fim b { color: var(--yel); }
-.pf-meds .t1 b { color: #f3d570; }
-.pf-meds .t2 b { color: #d9dce0; }
-.pf-meds .t3 b { color: #dd9a69; }
-.rk-lugar { font-family: var(--cond); font-weight: 800; font-size: 16px; line-height: 1; }
-.rk-lugar.l1 { color: #f3d570; font-size: 19px; }
-.rk-lugar.l2 { color: #d9dce0; }
-.rk-lugar.l3 { color: #dd9a69; }
 .pf-medalhas { display: flex; flex-direction: column; gap: 14px; }
-.pf-meds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 -6px; }
-.pf-meds button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; justify-content: flex-end; padding: 14px 0 12px; border-radius: 16px; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--line2); }
-.pf-meds button.on { background: rgba(255, 255, 255, 0.04); border-color: var(--line); }
-.pf-meds svg { max-width: 100%; }
-.pf-meds b { font-family: var(--cond); font-weight: 800; font-size: 21px; line-height: 1; margin-top: 8px; color: var(--mut); }
-.pf-meds span { font-size: 12px; color: var(--mut); }
+/* Medalha ao lado do nome, em qualquer lista ou box */
+.com-med { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; }
+.tabela-row .com-med { gap: 3px; margin-right: -8px; }
+.jg-pessoa .com-med:has(svg) .ellipsis { white-space: normal; text-align: center; line-height: 1.15; }
+@media (max-width: 359px) {
+  .tabela-row { grid-template-columns: 16px minmax(0, 1fr) 20px 20px 20px 20px 32px; gap: 2px; padding-left: 4px; padding-right: 4px; font-size: 14px; }
+}
+.pf-med { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border-radius: 18px; text-align: left; color: var(--txt); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); }
+.pf-med b { font-family: var(--cond); font-weight: 800; font-size: 28px; line-height: 1; }
+.pf-med.t1 b { color: #f3d570; }
+.pf-med.t2 b { color: #d9dce0; }
+.pf-med.t3 b { color: #dd9a69; }
 .med-tela { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; background: radial-gradient(70% 45% at 50% 40%, var(--luz), transparent), #050505; }
+.med-tela.t0 { --luz: rgba(255, 255, 255, 0.12); --nome: var(--txt); }
 .med-tela.t1 { --luz: rgba(255, 170, 20, 0.3); --nome: #f6d568; }
 .med-tela.t2 { --luz: rgba(200, 210, 225, 0.2); --nome: #e4e8ee; }
 .med-tela.t3 { --luz: rgba(255, 90, 20, 0.26); --nome: #e9a26f; }
@@ -698,6 +697,9 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
 .med-nome { font-family: var(--cond); font-weight: 900; font-size: min(72px, 17.5vw); line-height: 0.9; text-transform: uppercase; color: var(--nome); margin-top: 22px; }
 .med-lugar { font-size: 18px; font-weight: 600; }
 .med-tela .btn { margin-top: 26px; min-width: 160px; }
+.med-chamada { font-size: min(44px, 11vw); line-height: 1; max-width: 340px; margin: 4px 0 30px; text-wrap: balance; }
+.med-misterio { background: none; border: none; padding: 0; }
+.med-pular { background: none; border: none; color: var(--mut); font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 20px; }
 .med-pop { animation: med-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 @keyframes med-pop { from { transform: scale(0.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .med-pop { animation: none; } }

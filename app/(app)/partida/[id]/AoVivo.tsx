@@ -4,6 +4,7 @@ import { confirmar } from '@/components/Confirmar'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { ComMedalha } from '@/components/MedalhaDoNome'
 import Avatar from '@/components/Avatar'
 import Quadra, { type NumerosJogo } from '@/components/Quadra'
 import { IconLixo, IconMais, IconTroca, IconVoltar } from '@/components/icons'
@@ -521,7 +522,7 @@ ${resultado[0].toUpperCase() + resultado.slice(1)}.`, { acao: lancar ? 'Salvar j
             {sairam.map((j) => (
               <span key={j.id} className="chip row" style={{ gap: 6, paddingLeft: 4 }}>
                 <Avatar id={j.avatar} nome={j.nome} size={24} />
-                <span className="s13">{j.nome}</span>
+                <ComMedalha id={j.id}><span className="s13">{j.nome}</span></ComMedalha>
                 <span style={{ width: 7, height: 7, borderRadius: 4, background: corHex(cor(j.lado)), boxShadow: '0 0 0 1px #6b6b64' }} />
                 {editavel && (
                   <button className="btn sm" style={{ height: 26, padding: '0 10px', fontSize: 12 }} onClick={() => voltar(j)} disabled={ocupado}>
@@ -557,7 +558,7 @@ ${resultado[0].toUpperCase() + resultado.slice(1)}.`, { acao: lancar ? 'Salvar j
           <div key={g.id} className="item">
             <span style={{ width: 10, height: 10, borderRadius: 5, background: corHex(cor(g.lado)), boxShadow: '0 0 0 1px #4A4A45', flexShrink: 0 }} />
             <div className="col flex-1" style={{ minWidth: 0 }}>
-              <span className="bold ellipsis" style={{ fontSize: 14 }}>Gol de {nome(g.autorId)}</span>
+              <ComMedalha id={g.autorId}><span className="bold ellipsis" style={{ fontSize: 14 }}>Gol de {nome(g.autorId)}</span></ComMedalha>
               <span className="small mut ellipsis">
                 {cor(g.lado)} · {g.assistId ? `assist. de ${nome(g.assistId)}` : 'sem assistência'}
               </span>
@@ -583,9 +584,9 @@ ${resultado[0].toUpperCase() + resultado.slice(1)}.`, { acao: lancar ? 'Salvar j
             <div key={d.id} className="item">
               <span style={{ width: 10, height: 10, borderRadius: 5, background: corHex(cor(d.lado)), boxShadow: '0 0 0 1px #4A4A45', flexShrink: 0 }} />
               <div className="col flex-1" style={{ minWidth: 0 }}>
-                <span className="bold ellipsis" style={{ fontSize: 14 }}>
+                <ComMedalha id={d.jogadorId}><span className="bold ellipsis" style={{ fontSize: 14 }}>
                   {DEFESA_INFO[d.tipo].nome} · {nome(d.jogadorId)}
-                </span>
+                </span></ComMedalha>
                 <span className="small mut ellipsis">{cor(d.lado)} · +{DEFESA_INFO[d.tipo].pts} pts</span>
               </div>
               {editavel && (
@@ -656,7 +657,7 @@ ${resultado[0].toUpperCase() + resultado.slice(1)}.`, { acao: lancar ? 'Salvar j
                 <div className="ficha-topo">
                   <Avatar id={sel.avatar} nome={sel.nome} size={52} borda={anel} />
                   <div className="col flex-1" style={{ minWidth: 0, gap: 2 }}>
-                    <span className="ficha-nome">{sel.nome}</span>
+                    <ComMedalha id={sel.id} tam={20}><span className="ficha-nome">{sel.nome}</span></ComMedalha>
                     <span className="ficha-sub">
                       <span style={{ width: 8, height: 8, borderRadius: 4, background: corHex(cor(sel.lado)), boxShadow: '0 0 0 1px #6b6b64' }} />
                       {cor(sel.lado)}
@@ -750,7 +751,7 @@ ${resultado[0].toUpperCase() + resultado.slice(1)}.`, { acao: lancar ? 'Salvar j
                 .filter((j) => j.lado === assistDe.lado && j.id !== assistDe.id)
                 .map((j) => (
                   <button key={j.id} className="jog-btn" onClick={() => registrarPorAssistencia(j.id)} disabled={ocupado}>
-                    <span className="bold ellipsis" style={{ maxWidth: '100%' }}>{j.nome}</span>
+                    <ComMedalha id={j.id}><span className="bold ellipsis" style={{ maxWidth: '100%' }}>{j.nome}</span></ComMedalha>
                   </button>
                 ))}
             </div>
@@ -767,7 +768,7 @@ ${resultado[0].toUpperCase() + resultado.slice(1)}.`, { acao: lancar ? 'Salvar j
           <div className="card sheet col gap-12" role="dialog" aria-label={`Gol de ${autor.nome}`}>
             <div className="col gap-4">
               <span className="kicker">Gol do {cor(autor.lado)}</span>
-              <span className="cond" style={{ fontSize: 28 }}>{autor.nome.toUpperCase()}</span>
+              <ComMedalha id={autor.id} tam={20}><span className="cond" style={{ fontSize: 28 }}>{autor.nome.toUpperCase()}</span></ComMedalha>
               <span className="s13 mut">Quem deu a assistência?</span>
             </div>
             <div className="grid-2">
@@ -775,7 +776,7 @@ ${resultado[0].toUpperCase() + resultado.slice(1)}.`, { acao: lancar ? 'Salvar j
                 .filter((j) => j.lado === autor.lado && j.id !== autor.id)
                 .map((j) => (
                   <button key={j.id} className="jog-btn" onClick={() => registrar(j.id)} disabled={ocupado}>
-                    <span className="bold ellipsis" style={{ maxWidth: '100%' }}>{j.nome}</span>
+                    <ComMedalha id={j.id}><span className="bold ellipsis" style={{ maxWidth: '100%' }}>{j.nome}</span></ComMedalha>
                   </button>
                 ))}
             </div>
@@ -805,7 +806,7 @@ ${resultado[0].toUpperCase() + resultado.slice(1)}.`, { acao: lancar ? 'Salvar j
               <Avatar id={substituir.avatar} nome={substituir.nome} size={44} />
               <div className="col flex-1" style={{ gap: 2, minWidth: 0 }}>
                 <span className="kicker">Sai do {cor(substituir.lado)}</span>
-                <span className="cond ellipsis" style={{ fontSize: 26, lineHeight: 1 }}>{substituir.nome.toUpperCase()}</span>
+                <ComMedalha id={substituir.id} tam={20}><span className="cond ellipsis" style={{ fontSize: 26, lineHeight: 1 }}>{substituir.nome.toUpperCase()}</span></ComMedalha>
               </div>
             </div>
             <span className="s13 mut">
@@ -818,7 +819,7 @@ ${resultado[0].toUpperCase() + resultado.slice(1)}.`, { acao: lancar ? 'Salvar j
                 .filter((p) => !naPartida.has(p.id))
                 .map((p) => (
                   <button key={p.id} className="jog-btn" onClick={() => trocar(substituir, p.id)} disabled={ocupado}>
-                    <span className="bold ellipsis" style={{ maxWidth: '100%' }}>{p.nome}</span>
+                    <ComMedalha id={p.id}><span className="bold ellipsis" style={{ maxWidth: '100%' }}>{p.nome}</span></ComMedalha>
                   </button>
                 ))}
             </div>
@@ -845,7 +846,7 @@ ${resultado[0].toUpperCase() + resultado.slice(1)}.`, { acao: lancar ? 'Salvar j
                 .filter((p) => !naPartida.has(p.id))
                 .map((p) => (
                   <button key={p.id} className="jog-btn" onClick={() => adicionar(p.id, adicionarEm)} disabled={ocupado}>
-                    <span className="bold ellipsis" style={{ maxWidth: '100%' }}>{p.nome}</span>
+                    <ComMedalha id={p.id}><span className="bold ellipsis" style={{ maxWidth: '100%' }}>{p.nome}</span></ComMedalha>
                   </button>
                 ))}
             </div>

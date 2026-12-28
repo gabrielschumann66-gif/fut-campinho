@@ -3,15 +3,13 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import Avatar, { molduraDe } from '@/components/Avatar'
-import Medalha from '@/components/Medalha'
-import { type Lugar } from '@/lib/medalhas'
+import { ComMedalha } from '@/components/MedalhaDoNome'
 import { PONTOS, primeiroNome, type Stats } from '@/lib/util'
 
 export default function RankingView({
   meuId,
   temporada,
   dia,
-  medalhas,
   dias,
   zeraEm,
   subTemporada,
@@ -20,7 +18,6 @@ export default function RankingView({
   meuId: string
   temporada: Stats[]
   dia: Stats[]
-  medalhas: Record<string, Lugar>
   dias: number
   zeraEm: string
   subTemporada: string
@@ -29,9 +26,9 @@ export default function RankingView({
   const [aba, setAba] = useState<'T' | 'D'>('T')
   const rows = aba === 'T' ? temporada : dia
   const podio = [
-    { r: rows[1], i: 1, h: 88 },
-    { r: rows[0], i: 0, h: 116 },
-    { r: rows[2], i: 2, h: 74 },
+    { r: rows[1], i: 1, h: 84 },
+    { r: rows[0], i: 0, h: 112 },
+    { r: rows[2], i: 2, h: 68 },
   ]
 
   return (
@@ -52,8 +49,8 @@ export default function RankingView({
 
       {aba === 'T' && (
         <div className="rk-fim">
-          <span className="s13"><b>{dias === 0 ? 'Zera hoje' : dias === 1 ? 'Falta 1 dia' : `Faltam ${dias} dias`}</b> para a medalha</span>
-          <span className="small mut">Zera em {zeraEm}</span>
+          <span className="s13"><b>{dias === 0 ? 'Zera hoje' : dias === 1 ? 'Falta 1 dia' : `Faltam ${dias} dias`}</b></span>
+          <span className="small mut">Temporada zera em {zeraEm}</span>
         </div>
       )}
 
@@ -64,17 +61,9 @@ export default function RankingView({
                   <span style={{ marginTop: i === 0 ? 22 : 0 }}>
                     <Avatar id={r.avatar} nome={r.nome} size={i === 0 ? 66 : 56} moldura={molduraDe(i)} />
                   </span>
-                  <span className="col" style={{ alignItems: 'center', gap: 2, maxWidth: '100%', marginTop: 4 }}>
-                    {aba === 'T' && <span className={`rk-lugar l${i + 1}`}>{i + 1}º lugar</span>}
-                    <span className="bold ellipsis" style={{ fontSize: i === 0 ? 17 : 15, maxWidth: '100%' }}>{primeiroNome(r.nome)}</span>
-                  </span>
+                  <span className="bold ellipsis" style={{ fontSize: 14, maxWidth: '100%', marginTop: 4 }}>{primeiroNome(r.nome)}</span>
                   <div className={`caixa metal-${i + 1}${i === 0 ? ' c1' : ''}`} style={{ height: h }}>
-                    {/* Na temporada, a medalha em disputa ocupa o bloco; a posição fica em cima do nome */}
-                    {aba === 'T' ? (
-                      <Medalha lugar={(i + 1) as Lugar} size={i === 0 ? 54 : 40} />
-                    ) : (
-                      <span className="n" style={i === 0 ? { fontSize: 48 } : undefined}>{i + 1}º</span>
-                    )}
+                    <span className="n" style={i === 0 ? { fontSize: 48 } : undefined}>{i + 1}º</span>
                     <span className="pt">{r.pts} PTS</span>
                   </div>
                 </Link>
@@ -112,12 +101,9 @@ export default function RankingView({
                 <span className={`bold ${r.jogador_id === meuId ? 'yel' : 'mut'}`}>{i + 1}</span>
                 <span className="row" style={{ gap: 7, minWidth: 0 }}>
                   <Avatar id={r.avatar} nome={r.nome} size={26} moldura={molduraDe(i)} />
-                  <span className="ellipsis" style={{ fontWeight: 600 }}>{r.nome}</span>
-                  {medalhas[r.jogador_id] && (
-                    <span style={{ margin: '0 -8px 0 -3px', flexShrink: 0 }}>
-                      <Medalha lugar={medalhas[r.jogador_id]} size={16} />
-                    </span>
-                  )}
+                  <ComMedalha id={r.jogador_id}>
+                    <span className="ellipsis" style={{ fontWeight: 600 }}>{r.nome}</span>
+                  </ComMedalha>
                 </span>
                 <span>{r.v}</span>
                 <span className="mut">{r.d}</span>

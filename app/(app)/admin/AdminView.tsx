@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { IconLixo, IconMais } from '@/components/icons'
 import { configAtualizada } from '@/app/acoes'
+import { ComMedalha } from '@/components/MedalhaDoNome'
 import Avatar from '@/components/Avatar'
 import { DIAS_SEMANA } from '@/lib/config'
 import { linkConvite } from '@/lib/convite'
@@ -252,11 +253,11 @@ export default function AdminView({
                 >
                   <Avatar id={j.avatar} nome={nomeExibicao(j)} size={40} />
                   <span className="col flex-1" style={{ minWidth: 0, gap: 3 }}>
-                    <span className="bold ellipsis">
+                    <ComMedalha id={j.id}><span className="bold ellipsis">
                       {nomeExibicao(j)}
                       {j.apelido ? <span className="mut" style={{ fontWeight: 500 }}> · {j.nome}</span> : null}
                       {j.id === meuId ? ' (você)' : ''}
-                    </span>
+                    </span></ComMedalha>
                     <span className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
                       {j.papel !== 'jogador' && <span className="badge org">{PAPEL_LABEL[j.papel]}</span>}
                       <span className={`badge ${a.c}`}>{a.t}</span>

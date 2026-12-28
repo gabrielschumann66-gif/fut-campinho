@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { ComMedalha } from '@/components/MedalhaDoNome'
 import Avatar from '@/components/Avatar'
 import Confirmados from '@/components/Confirmados'
 import { Coroa, MiniCarta } from '@/components/Carta'
@@ -177,7 +178,7 @@ export default async function Inicio() {
                 <Coroa size={14} cor="#f3d570" />
                 {souCraque ? 'Você é o craque da semana' : 'Craque da semana'}
               </span>
-              <span className="cond ellipsis" style={{ fontSize: 26, lineHeight: 1 }}>{craque.nome.toUpperCase()}</span>
+              <ComMedalha id={craque.jogador_id} tam={20}><span className="cond ellipsis" style={{ fontSize: 26, lineHeight: 1 }}>{craque.nome.toUpperCase()}</span></ComMedalha>
               <span className="s13 mut">
                 Rodada {craque.numero} · {craque.v} vit. · {craque.gols} gols · {craque.assist} assist.
               </span>
@@ -199,7 +200,7 @@ export default async function Inicio() {
           <MiniCarta nivel={meuNivel} ovr={meuOvr} rotulo={perfil.posicao} largura={72} avatar={perfil.avatar} nome={nomeExibicao(perfil)} />
           <div className="col flex-1" style={{ gap: 6, minWidth: 0 }}>
             <span className="kicker">Meu perfil</span>
-            <span className="cond ellipsis" style={{ fontSize: 26, lineHeight: 1 }}>{nomeExibicao(perfil).toUpperCase()}</span>
+            <ComMedalha id={perfil.id} tam={20}><span className="cond ellipsis" style={{ fontSize: 26, lineHeight: 1 }}>{nomeExibicao(perfil).toUpperCase()}</span></ComMedalha>
             {NOME_POSICAO[perfil.posicao] && (
               <span className="pos-chip">
                 <span className="ic"><IconePosicao pos={perfil.posicao} size={15} /></span>

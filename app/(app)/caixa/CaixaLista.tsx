@@ -4,6 +4,7 @@ import { confirmar } from '@/components/Confirmar'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { ComMedalha } from '@/components/MedalhaDoNome'
 import Avatar from '@/components/Avatar'
 import { erroMsg, hojeISO } from '@/lib/util'
 
@@ -83,7 +84,7 @@ export default function CaixaLista({
           <div key={p.id} className="item" style={{ padding: '8px 8px 8px 12px' }}>
             <Avatar id={p.avatar} nome={p.nome} size={40} />
             <div className="col flex-1">
-              <span className="ellipsis" style={{ fontWeight: 600, fontSize: 15 }}>{p.nome}</span>
+              <ComMedalha id={p.id}><span className="ellipsis" style={{ fontWeight: 600, fontSize: 15 }}>{p.nome}</span></ComMedalha>
               <span className="small mut">{p.pago ? `Pago em ${dm(p.pagoEm)} · ${p.metodo}` : `Vence ${vencimento}`}</span>
             </div>
             {podeEditar ? (

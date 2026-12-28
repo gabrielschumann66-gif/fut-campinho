@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation'
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { CONFIG_PADRAO, type Config } from '@/lib/config'
+import { conquistas, type LinhaTemporada } from '@/lib/medalhas'
+import { temporadaAtual } from '@/lib/temporada'
 import type { Perfil } from '@/lib/util'
 
 /** Configuração completa do grupo (local, horário, valores): só para quem está logado. */
@@ -26,4 +28,13 @@ export const getContexto = cache(async () => {
   return { supabase, user: { id: uid }, perfil: perfil as Perfil }
 })
 
-export { temporadaAtual } from '@/lib/temporada'
+/** Top 3 da temporada passada: quem usa medalha durante a temporada atual. */
+export const getMedalhas = cache(async () => {
+  const anterior = temporadaAtual() - 1
+  if (anterior < 1) return []
+  const { supabase } = await getContexto()
+  const { data } = await supabase.from('v_ranking_temporada').select('*').eq('temporada', anterior)
+  return conquistas((data ?? []) as LinhaTemporada[], anterior + 1)
+})
+
+export { temporadaAtual }

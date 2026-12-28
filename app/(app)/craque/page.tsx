@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { ComMedalha } from '@/components/MedalhaDoNome'
 import Avatar from '@/components/Avatar'
 import Carta, { Coroa } from '@/components/Carta'
 import { IconUpload } from '@/components/icons'
@@ -129,7 +130,7 @@ export default async function Craque({ searchParams }: { searchParams: Promise<{
               >
                 <span className="cq-num">R{r.numero}</span>
                 <Avatar id={r.avatar} nome={r.nome} size={44} />
-                <b className="ellipsis">{r.nome.split(' ')[0]}</b>
+                <ComMedalha id={r.jogador_id} tam={13}><b className="ellipsis">{r.nome.split(' ')[0]}</b></ComMedalha>
                 <span>{r.pts} pts</span>
               </Link>
             ))}
@@ -144,7 +145,7 @@ export default async function Craque({ searchParams }: { searchParams: Promise<{
             <Link key={p.jogador_id} href={`/perfil?id=${p.jogador_id}`} className="item toque">
               <span className={`medalha metal-${i + 1}`}>{i + 1}</span>
               <Avatar id={p.avatar} nome={p.nome} size={38} />
-              <span className="flex-1 ellipsis" style={{ fontWeight: 600 }}>{p.nome}</span>
+              <ComMedalha id={p.jogador_id} className="flex-1"><span className="ellipsis" style={{ fontWeight: 600 }}>{p.nome}</span></ComMedalha>
               <span className="cond" style={{ fontSize: 20 }}>
                 {p.pts}
                 <span className="small mut" style={{ fontFamily: 'var(--font-body)', fontWeight: 500 }}> pts</span>

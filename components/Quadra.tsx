@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { ComMedalha } from '@/components/MedalhaDoNome'
 import Avatar from '@/components/Avatar'
 import { corHex, primeiroNome } from '@/lib/util'
 
@@ -225,7 +226,7 @@ export default function Quadra({
                 {pts !== 0 && <span className={`quadra-pts${pts < 0 ? ' neg' : ''}`}>{pts > 0 ? `+${pts}` : pts}</span>}
                 {j.goleiro && <span className="quadra-gk">GK</span>}
               </span>
-              <span className="q3-nome">{primeiroNome(j.nome)}</span>
+              <ComMedalha id={j.id} tam={14}><span className="q3-nome">{primeiroNome(j.nome)}</span></ComMedalha>
             </button>
           )
         })}
