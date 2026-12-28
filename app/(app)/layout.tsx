@@ -4,7 +4,8 @@ import Confirmacao from '@/components/Confirmar'
 import ExigirAvisos from '@/components/ExigirAvisos'
 import { MedalhasProvider } from '@/components/MedalhaDoNome'
 import RevelarMedalha from '@/components/RevelarMedalha'
-import { getConfig, getContexto, getMedalhas } from '@/lib/dados'
+import RewindTemporada from '@/components/RewindTemporada'
+import { getConfig, getContexto, getMedalhas, temporadaAtual } from '@/lib/dados'
 import { isAdmin, nomeExibicao, precisaOnboarding } from '@/lib/util'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -18,14 +19,25 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="app">
       <MedalhasProvider medalhas={Object.fromEntries(medalhas.map((m) => [m.jogador_id, m.lugar]))}>{children}</MedalhasProvider>
       <BottomNav admin={isAdmin(perfil.papel)} />
-      {minha && (
-        <RevelarMedalha
+      {/* Quando a temporada vira: Rewind para todo mundo que jogou e, em seguida, a medalha só para o top 3 */}
+      {temporadaAtual() > 1 && (
+        <RewindTemporada
           jogadorId={perfil.id}
           nome={nomeExibicao(perfil)}
           avatar={perfil.avatar}
-          temporada={minha.temporada}
-          lugar={minha.lugar}
-          numeros={{ pts: minha.numeros.pts, v: minha.numeros.v, gols: minha.numeros.gols, assist: minha.numeros.assist }}
+          temporada={temporadaAtual() - 1}
+          depois={
+            minha && (
+              <RevelarMedalha
+                jogadorId={perfil.id}
+                nome={nomeExibicao(perfil)}
+                avatar={perfil.avatar}
+                temporada={minha.temporada}
+                lugar={minha.lugar}
+                numeros={{ pts: minha.numeros.pts, v: minha.numeros.v, gols: minha.numeros.gols, assist: minha.numeros.assist }}
+              />
+            )
+          }
         />
       )}
       <ExigirAvisos grupo={config.nome_grupo} />

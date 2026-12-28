@@ -734,3 +734,46 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
 @keyframes rv-cai { from { transform: scale(1.9); opacity: 0; } }
 @keyframes rv-sobe { from { transform: translateY(14px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .med-pop, .rv > *, .rv-foto, .rv-medalha { animation: none !important; } }
+
+/* Rewind da temporada: telas em sequência, como um story */
+.med-tela.rw { --luz: rgba(253, 98, 1, 0.24); --nome: var(--yel); gap: 0; justify-content: flex-start; overflow: hidden; padding: calc(14px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px)); background: radial-gradient(90% 50% at 50% 34%, var(--luz), transparent), #050505; }
+.rw > * { position: relative; flex-shrink: 0; }
+.rw > .rv-raios { position: absolute; top: 36%; opacity: 0.06; }
+.rw-barra { display: flex; gap: 5px; width: 100%; max-width: 420px; }
+.rw-barra span { flex: 1; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.2); }
+.rw-barra span.on { background: var(--yel); }
+.rw-cabeca { width: 100%; max-width: 420px; display: flex; align-items: center; justify-content: space-between; font-family: var(--cond); font-weight: 700; font-size: 19px; }
+.rw-cabeca button { position: relative; z-index: 3; background: none; border: none; color: var(--mut); font-size: 15px; font-weight: 600; min-height: 48px; padding: 0 0 0 20px; }
+.rw-palco { flex: 1 1 0; min-height: 0; width: 100%; max-width: 420px; display: flex; align-items: center; }
+.rw-tela { width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; --foto: min(212px, 25vh); }
+.rw-tela.rw-esq { align-items: stretch; text-align: left; }
+.rw-aro { background: linear-gradient(135deg, #fff27a, var(--yel) 40%, var(--org)); }
+.rw-titulo { font-family: var(--cond); font-weight: 900; font-size: min(46px, 11.5vw, 6vh); line-height: 0.98; text-transform: uppercase; text-wrap: balance; }
+.rw-aro + .rw-titulo, .rw-dupla + .rw-titulo { margin-top: min(28px, 3.4vh); }
+.rw-texto { margin: 10px 0 0; font-size: 17px; color: var(--mut); }
+.rw-lista { list-style: none; margin: min(26px, 3vh) 0 0; padding: 0; }
+.rw-lista li { display: flex; align-items: baseline; gap: 14px; padding: min(12px, 1.5vh) 0; border-top: 1px solid var(--line); font-family: var(--cond); }
+.rw-lista b { font-weight: 900; font-size: min(78px, 9.6vh); line-height: 0.88; color: var(--yel); min-width: 1.05em; }
+.rw-lista span { font-weight: 700; font-size: 28px; }
+.rw-destaque { display: flex; align-items: baseline; gap: 12px; margin-top: min(20px, 2.4vh); font-family: var(--cond); }
+.rw-destaque.centro { justify-content: center; }
+.rw-destaque b { font-weight: 900; font-size: min(104px, 13vh); line-height: 0.85; color: var(--yel); }
+.rw-destaque span { font-weight: 700; font-size: 24px; }
+.rw-barras { display: flex; align-items: flex-end; justify-content: center; gap: 10px; height: min(230px, 27vh); margin-top: min(34px, 4vh); }
+.rw-barras > span { flex: 1; max-width: 84px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 7px; color: var(--mut); }
+.rw-barras i { font-style: normal; font-family: var(--cond); font-weight: 800; font-size: 20px; line-height: 1; }
+.rw-barras em { width: 100%; border-radius: 10px 10px 4px 4px; background: #2c2c29; flex-shrink: 1; }
+.rw-barras small { font-size: 13px; font-weight: 600; }
+.rw-barras .on { color: var(--txt); }
+.rw-barras .on em { background: linear-gradient(180deg, var(--yel), var(--org)); }
+.rw-dupla { display: flex; }
+.rw-dupla > * + * { margin-left: -26px; }
+.rw-volta, .rw-vai { position: absolute !important; z-index: 2; top: 90px; bottom: 100px; background: none; border: none; }
+.rw-volta { left: 0; width: 34%; }
+.rw-vai { right: 0; width: 66%; }
+.med-tela .btn.rw-btn { margin: 14px 0 0; max-width: 420px; }
+.rw-tela > * { animation: rv-sobe 0.4s ease-out both; }
+.rw-tela > :nth-child(2) { animation-delay: 0.12s; }
+.rw-tela > :nth-child(3) { animation-delay: 0.24s; }
+.rw-tela > :nth-child(4) { animation-delay: 0.36s; }
+@media (prefers-reduced-motion: reduce) { .rw-tela > * { animation: none; } }
