@@ -5,7 +5,7 @@ import ExigirAvisos from '@/components/ExigirAvisos'
 import { MedalhasProvider } from '@/components/MedalhaDoNome'
 import RevelarMedalha from '@/components/RevelarMedalha'
 import { getConfig, getContexto, getMedalhas } from '@/lib/dados'
-import { isAdmin, nomeExibicao, precisaOnboarding, primeiroNome } from '@/lib/util'
+import { isAdmin, nomeExibicao, precisaOnboarding } from '@/lib/util'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const [{ perfil }, config] = await Promise.all([getContexto(), getConfig()])
@@ -18,7 +18,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="app">
       <MedalhasProvider medalhas={Object.fromEntries(medalhas.map((m) => [m.jogador_id, m.lugar]))}>{children}</MedalhasProvider>
       <BottomNav admin={isAdmin(perfil.papel)} />
-      {minha && <RevelarMedalha jogadorId={perfil.id} nome={primeiroNome(nomeExibicao(perfil))} temporada={minha.temporada} lugar={minha.lugar} pts={minha.pts} />}
+      {minha && (
+        <RevelarMedalha
+          jogadorId={perfil.id}
+          nome={nomeExibicao(perfil)}
+          avatar={perfil.avatar}
+          temporada={minha.temporada}
+          lugar={minha.lugar}
+          numeros={{ pts: minha.numeros.pts, v: minha.numeros.v, gols: minha.numeros.gols, assist: minha.numeros.assist }}
+        />
+      )}
       <ExigirAvisos grupo={config.nome_grupo} />
       <Confirmacao />
     </div>
