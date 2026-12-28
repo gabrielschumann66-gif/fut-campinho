@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Medalha from '@/components/Medalha'
 import { LUGARES, MEDALHAS, type Lugar } from '@/lib/medalhas'
 
-/** Medalhas do jogador. Tocar numa delas abre em tela cheia (as que faltam aparecem em cores, para dar vontade). */
+/** Medalhas do jogador. Tocar numa delas abre em tela cheia (as que faltam aparecem em cores). */
 export default function Medalhas({ conquistadas }: { conquistadas: { temporada: number; lugar: Lugar }[] }) {
   const [aberta, setAberta] = useState<Lugar | null>(null)
   const temporadas = (lugar: Lugar) => conquistadas.filter((c) => c.lugar === lugar).map((c) => c.temporada).sort((a, b) => a - b)
@@ -28,7 +28,7 @@ export default function Medalhas({ conquistadas }: { conquistadas: { temporada: 
           const t = temporadas(lugar)
           return (
             <button key={lugar} type="button" className={t.length ? `on t${lugar}` : ''} onClick={() => setAberta(lugar)}>
-              <Medalha lugar={lugar} size={104} vezes={t.length} apagada={!t.length} />
+              <Medalha lugar={lugar} size={74} vezes={t.length} apagada={!t.length} />
               <b>{MEDALHAS[lugar]}</b>
               <span>{t.length === 0 ? `${lugar}º lugar` : t.length === 1 ? `Temporada ${t[0]}` : `${t.length} vezes`}</span>
             </button>
@@ -39,7 +39,7 @@ export default function Medalhas({ conquistadas }: { conquistadas: { temporada: 
       {aberta && (
         <div className={`med-tela t${aberta}`} role="dialog" aria-modal="true" aria-label={`Medalha ${MEDALHAS[aberta]}`} onClick={() => setAberta(null)}>
           <div className="med-pop">
-            <Medalha lugar={aberta} size={310} vezes={ts.length} />
+            <Medalha lugar={aberta} size={216} vezes={ts.length} />
           </div>
           <b className="med-nome">{MEDALHAS[aberta]}</b>
           <span className="med-lugar">{aberta}º lugar da temporada</span>
